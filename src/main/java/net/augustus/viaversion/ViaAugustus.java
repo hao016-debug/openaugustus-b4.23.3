@@ -1,22 +1,19 @@
 package net.augustus.viaversion;
 
 import net.augustus.viaversion.platform.ViaAugustusPlatform;
+import net.augustus.viaversion.platform.ViaAugustusInjector;
 import net.augustus.viaversion.platform.ViaAugustusPlatformLoader;
 import com.viaversion.viaaprilfools.ViaAprilFoolsPlatformImpl;
 import com.viaversion.viabackwards.ViaBackwardsPlatformImpl;
 import com.viaversion.viabackwards.protocol.v1_17to1_16_4.Protocol1_17To1_16_4;
 import com.viaversion.viarewind.ViaRewindPlatformImpl;
-import com.viaversion.viaversion.ViaManagerImpl;
+import com.viaversion.vialoader.ViaLoader;
 import com.viaversion.viaversion.api.Via;
 import com.viaversion.viaversion.api.connection.UserConnection;
-import com.viaversion.viaversion.api.protocol.ProtocolManager;
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
-import com.viaversion.viaversion.commands.ViaCommandHandler;
-import com.viaversion.viaversion.platform.NoopInjector;
 import com.viaversion.viaversion.platform.ViaChannelInitializer;
 import com.viaversion.viaversion.platform.ViaDecodeHandler;
 import com.viaversion.viaversion.platform.ViaEncodeHandler;
-import com.viaversion.viaversion.protocol.ProtocolManagerImpl;
 import com.viaversion.viaversion.protocols.v1_16_1to1_16_2.packet.ClientboundPackets1_16_2;
 import com.viaversion.viaversion.protocols.v1_16_1to1_16_2.packet.ServerboundPackets1_16_2;
 import com.viaversion.viaversion.protocols.v1_16_4to1_17.packet.ClientboundPackets1_17;
@@ -72,16 +69,18 @@ public final class ViaAugustus {
    }
 
    public static void initialize() {
-      ViaManagerImpl.initAndLoad(new ViaAugustusPlatform(), new NoopInjector(), new ViaCommandHandler(false), new ViaAugustusPlatformLoader(), new Runnable[]{() -> {
-         new ViaBackwardsPlatformImpl();
-         new ViaRewindPlatformImpl();
-         new ViaAprilFoolsPlatformImpl();
-         new ViaLegacyPlatformImpl();
-      }});
-      ProtocolManager protocolManager = Via.getManager().getProtocolManager();
-      protocolManager.setMaxProtocolPathSize(Integer.MAX_VALUE);
-      protocolManager.setMaxPathDeltaIncrease(-1);
-      ((ProtocolManagerImpl)protocolManager).refreshVersions();
+      ViaLoader.init(
+         new ViaAugustusPlatform(),
+         new ViaAugustusPlatformLoader(),
+         new ViaAugustusInjector(),
+         null,
+         new java.util.function.Supplier[]{
+            ViaBackwardsPlatformImpl::new,
+            ViaRewindPlatformImpl::new,
+            ViaAprilFoolsPlatformImpl::new,
+            ViaLegacyPlatformImpl::new
+         }
+      );
       Protocol1_17To1_16_4 protocol = (Protocol1_17To1_16_4)Via.getManager().getProtocolManager().getProtocol(Protocol1_17To1_16_4.class);
       protocol.registerClientbound(ClientboundPackets1_17.PING, ClientboundPackets1_16_2.CONTAINER_ACK, packetWrapper -> {
       }, true);
