@@ -74,13 +74,13 @@ public class ChangelogMenuTab extends ClientMenuTab {
          float f2 = (float)(this.width + 102) / 2.0F;
          float f3 = (float)changeLogSection.calculateHeight();
          float f4 = (float)((double)((float)n3) + this.scrollBar.getClampedScrollOffset());
-         if (ClientManagers.moduleManager.augustusServer.roundedButtons.getValue()) {
+         if (ClientManagers.moduleManager.clientSettings.roundedButtons.getValue()) {
             RenderUtil.drawRoundedRect(
                f2 - 150.0F,
                f4,
                f2 + 150.0F,
                f4 + f3 - 1.0F,
-               MathHelper.clamp_float((float)ClientManagers.moduleManager.augustusServer.roundFactor.getValue(), 0.0F, 6.0F),
+               MathHelper.clamp_float((float)ClientManagers.moduleManager.clientSettings.roundFactor.getValue(), 0.0F, 6.0F),
                1,
                -2147483648
             );

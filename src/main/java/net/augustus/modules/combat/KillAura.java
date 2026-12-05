@@ -39,6 +39,7 @@ import net.augustus.events.listeners.SilentSlotListener;
 import net.augustus.events.listeners.AttackSlowdownListener;
 import net.augustus.ai.OnnxModelRegistry;
 import net.augustus.utils.file.ClientPaths;
+import net.augustus.utils.file.ClientFileUtil;
 import net.augustus.events.EventClick;
 import net.augustus.settings.RangeSetting;
 import net.augustus.settings.MultiOptionSetting;
@@ -466,16 +467,9 @@ public class KillAura
       this.hitBoxPercentageHorizontal1 = new DoubleValue(this, "HitBoxPercentageHorizontal1", 100.0, 1.0, 100.0, 0, this.rotations).named("HitBoxPercentageHorizontal").visibleWhen(() -> this.isNearestHitVecHorizontalVisible());
       this.randomize = new SettingGroup(this, "Randomize", true, this.rotations);
       this.randomType = new StringValue(this, "RandomType", "SecureRandom", new String[]{"Random", "SecureRandom", "Gaussian", "Intave"}, this.randomize);
-      Augustus.getInstance().getClass();
-      String[] strings = !Augustus.getInstance().getUsername().equals("7yns")
-            && !Augustus.getInstance().getUsername().equals("xaelo")
-            && !Augustus.getInstance().getUsername().equals("goatqjudoo")
-         ? new String[]{
-            "None", "Basic", "Doubled", "OnlyRotation", "Hybrid", "PolarTest", "Circle", "Advanced", "Noise", "Turbo", "Noise2", "Noise3", "LegitTest"
-         }
-         : new String[]{
-            "None", "Basic", "Doubled", "OnlyRotation", "Hybrid", "PolarTest", "Circle", "Advanced", "Noise", "Turbo", "Noise2", "Noise3", "LegitTest", "AI"
-         };
+      String[] strings = new String[]{
+         "None", "Basic", "Doubled", "OnlyRotation", "Hybrid", "PolarTest", "Circle", "Advanced", "Noise", "Turbo", "Noise2", "Noise3", "LegitTest", "AI"
+      };
       SettingGroup randomize2 = this.randomize;
       String str4 = "OnlyRotation";
       String str5 = "Randomize";
@@ -1354,6 +1348,9 @@ public class KillAura
 
    private void refreshAiModels() {
       String absolutePath = new File(ClientPaths.CLIENT_DIR, "ai-7yns").getAbsolutePath();
+      ClientFileUtil.ensureDirectory(absolutePath);
+      ClientFileUtil.extractResource("assets/augustus/ai-7yns/augustus-default.onnx", "augustus/ai-7yns", false);
+      ClientFileUtil.extractResource("assets/augustus/ai-7yns/augustus-default.json", "augustus/ai-7yns", false);
       this.aiModelRegistry.setModelsDirectory(new File(absolutePath.trim()));
    }
 

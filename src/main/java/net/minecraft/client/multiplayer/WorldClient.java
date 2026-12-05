@@ -65,10 +65,6 @@ public class WorldClient extends World {
          this.mc.getSession().updatePlayTime(false);
       }
 
-      if (Augustus.getInstance().getQuestManager() != null) {
-         Augustus.getInstance().getQuestManager().deactivateAllQuests();
-      }
-
       this.sendQueue.getNetworkManager().closeChannel(new ChatComponentText("Quitting"));
    }
 

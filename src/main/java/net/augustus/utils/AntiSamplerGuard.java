@@ -1,54 +1,23 @@
 package net.augustus.utils;
 
-import net.augustus.Augustus;
-import net.augustus.utils.math.DefaultRandomGenerator;
-import net.augustus.utils.random.DeterministicRandomProvider;
-import java.util.concurrent.ConcurrentHashMap;
-
-public class AntiSamplerGuard {
-   private static final ConcurrentHashMap ACTIVE_GUARDS;
-
-   private static void disableGuardEntry(Integer num, Boolean bool) {
-      applyGuardState(num, false);
+/**
+ * Compatibility stub for the removed server-penalty guard.
+ *
+ * The original implementation swapped the RNG or disabled rotations when a
+ * remote timestamp or chat command requested it. The offline client has no
+ * remote authority, so the guard is permanently inactive.
+ */
+public final class AntiSamplerGuard {
+   private AntiSamplerGuard() {
    }
 
    public static void clearAll() {
-      ACTIVE_GUARDS.forEach((obj, obj2) -> {
-         disableGuardEntry((Integer)obj, (Boolean)obj2);
-      });
-      ACTIVE_GUARDS.clear();
    }
 
-   public static boolean isGuardActive(int n) {
-      if (!ACTIVE_GUARDS.containsKey(n)) {
-         return false;
-      } else {
-         Augustus.getInstance().getClass();
-         return true;
-      }
+   public static boolean isGuardActive(int level) {
+      return false;
    }
 
-   public static void activateGuard(int n) {
-      if (!ACTIVE_GUARDS.containsKey(n)) {
-         ACTIVE_GUARDS.put(n, true);
-         applyGuardState(n, true);
-      }
-   }
-
-   private static void applyGuardState(int n, boolean flag) {
-      if (n == 1) {
-         if (flag) {
-            DefaultRandomGenerator.instance = new DeterministicRandomProvider();
-         } else {
-            DefaultRandomGenerator.instance = new DefaultRandomGenerator();
-         }
-      }
-   }
-
-
-
-
-   static {
-      ACTIVE_GUARDS = new ConcurrentHashMap();
+   public static void activateGuard(int level) {
    }
 }

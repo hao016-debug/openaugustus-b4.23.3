@@ -205,16 +205,10 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
          GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
          this.shadowShader.bind();
          this.uploadShaderUniforms();
-         int n = (int)scaledWidthDouble;
-         int n2 = (int)scaledHeightDouble;
-         int n3 = n;
-         Framebuffer framebuffer = this.horizontalPassFramebuffer;
-         this.renderBlurPass((byte)0, this.shadowMaskFramebuffer.framebufferTexture, framebuffer, n3, n2);
-         n = (int)scaledWidthDouble;
-         int n4 = (int)scaledHeightDouble;
-         int n5 = n;
-         Framebuffer framebuffer2 = this.verticalPassFramebuffer;
-         this.renderBlurPass((byte)1, this.horizontalPassFramebuffer.framebufferTexture, framebuffer2, n5, n4);
+         float width = (float)scaledWidthDouble;
+         float height = (float)scaledHeightDouble;
+         this.renderBlurPass(0, this.shadowMaskFramebuffer.framebufferTexture, this.horizontalPassFramebuffer, width, height);
+         this.renderBlurPass(1, this.horizontalPassFramebuffer.framebufferTexture, this.verticalPassFramebuffer, width, height);
          this.shadowShader.unbind();
          StencilUtil.initStencilToWrite();
          StencilUtil.beginStencilWrite();
@@ -233,15 +227,13 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
       }
    }
 
-   public void renderBlurPass(int n, int n2, Framebuffer framebuffer, int n3, int n4) {
+   public void renderBlurPass(int n, int n2, Framebuffer framebuffer, float width, float height) {
       framebuffer.framebufferClear();
       framebuffer.bindFramebuffer(false);
       String str = "direction";
       GL20.glUniform2f(this.shadowShader.getUniformLocation(str), (float)(1 - n), (float)n);
       GL11.glBindTexture(3553, n2);
-      float f = (float)n3;
-      float f3 = (float)n4;
-      this.shadowShader.drawFullscreenQuad(f, f3);
+      this.shadowShader.drawFullscreenQuad(width, height);
    }
 
    public void uploadShaderUniforms() {

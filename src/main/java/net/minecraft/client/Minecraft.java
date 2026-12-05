@@ -53,9 +53,7 @@ import net.augustus.events.listeners.LeftClickListener;
 import net.augustus.events.EventGameLoop;
 import net.augustus.events.listeners.ClickListener;
 import net.augustus.events.listeners.WindowResizeListener;
-import net.augustus.render.GpuVendorDetector;
 import net.augustus.commands.impl.ClickerCommand;
-import net.augustus.utils.HolidayDetector;
 import net.augustus.utils.network.PacketFlushMarker;
 import net.augustus.events.EventKey;
 import net.augustus.ClientManagers;
@@ -669,7 +667,7 @@ public class Minecraft implements IThreadListener {
       byte b;
       flag = isControlFlowFlag();
       byte b2 = (byte)((Display.isActive()) ? 1 : 0);
-      b = (byte)((Augustus.getInstance().getModuleManager().augustusServer.removeFramerateLimitInScreens.getValue()) ? 1 : 0);
+      b = (byte)((Augustus.getInstance().getModuleManager().clientSettings.removeFramerateLimitInScreens.getValue()) ? 1 : 0);
       exitBlock:
       if (!flag) {
          if (b != 0) {
@@ -692,7 +690,7 @@ public class Minecraft implements IThreadListener {
                break exitBlock2;
             }
 
-            b = (byte)((Augustus.getInstance().getModuleManager().augustusServer.limitFrameRateIfScreenNotFocused.getValue()) ? 1 : 0);
+            b = (byte)((Augustus.getInstance().getModuleManager().clientSettings.limitFrameRateIfScreenNotFocused.getValue()) ? 1 : 0);
          }
 
          if (flag) {
@@ -1322,7 +1320,7 @@ public class Minecraft implements IThreadListener {
                                                       exitBlock28: {
                                                          exitBlock29: {
                                                             if (!isControlFlowFlag) {
-                                                               if (n10 == 0) {
+                                                               if (n10 == 0 && (ClientManagers.moduleManager == null || !ClientManagers.moduleManager.motionBlur.isToggled())) {
                                                                   this.entityRenderer.loadEntityShader(this.getRenderViewEntity());
                                                                   if (!isControlFlowFlag) {
                                                                      break exitBlock29;
@@ -1337,7 +1335,7 @@ public class Minecraft implements IThreadListener {
                                                                n10 = this.gameSettings.thirdPersonView;
                                                             }
 
-                                                            if (n10 == 1) {
+                                                            if (n10 == 1 && (ClientManagers.moduleManager == null || !ClientManagers.moduleManager.motionBlur.isToggled())) {
                                                                this.entityRenderer.loadEntityShader((Entity)null);
                                                             }
                                                          }
@@ -1566,7 +1564,8 @@ public class Minecraft implements IThreadListener {
                                                       break exitBlock37;
                                                    }
 
-                                                   if (this.entityRenderer != null) {
+                                                   if (this.entityRenderer != null
+                                                      && (ClientManagers.moduleManager == null || !ClientManagers.moduleManager.motionBlur.isToggled())) {
                                                       this.entityRenderer.switchUseShader();
                                                    }
                                                 }
@@ -1878,7 +1877,7 @@ public class Minecraft implements IThreadListener {
                                                          exitBlock51: {
                                                             exitBlock52: {
                                                                if (!isControlFlowFlag) {
-                                                                  if (n10 == 0) {
+                                                                  if (n10 == 0 && (ClientManagers.moduleManager == null || !ClientManagers.moduleManager.motionBlur.isToggled())) {
                                                                      this.entityRenderer.loadEntityShader(this.getRenderViewEntity());
                                                                      if (!isControlFlowFlag) {
                                                                         break exitBlock52;
@@ -1893,7 +1892,7 @@ public class Minecraft implements IThreadListener {
                                                                   n10 = this.gameSettings.thirdPersonView;
                                                                }
 
-                                                               if (n10 == 1) {
+                                                               if (n10 == 1 && (ClientManagers.moduleManager == null || !ClientManagers.moduleManager.motionBlur.isToggled())) {
                                                                   this.entityRenderer.loadEntityShader((Entity)null);
                                                                }
                                                             }
@@ -3782,6 +3781,14 @@ public class Minecraft implements IThreadListener {
 
       try {
          flag = true;
+         try {
+            if (Augustus.getInstance().getConfigManager() != null) {
+               Augustus.getInstance().getConfigManager().saveAll();
+            }
+         } catch (Throwable e) {
+            LOGGER.error("Failed to save Augustus configuration", e);
+         }
+
          Augustus.getInstance().getDiscordRpcManager().shutdown();
          LOGGER.info("Stopping!");
 
@@ -4492,7 +4499,7 @@ public class Minecraft implements IThreadListener {
             exitBlock4: {
                exitBlock5: {
                   try {
-                     clientHoliday = HolidayDetector.getCurrentHoliday();
+                     clientHoliday = ClientHoliday.NONE;
                      clientHoliday2 = ClientHoliday.HALLOWEEN;
                      if (!flag3) {
                         break exitBlock5;
@@ -4514,7 +4521,7 @@ public class Minecraft implements IThreadListener {
                   }
 
                   try {
-                     clientHoliday = HolidayDetector.getCurrentHoliday();
+                     clientHoliday = ClientHoliday.NONE;
                      clientHoliday2 = ClientHoliday.FIRST_APRIL;
                   } catch (Exception e2) {
                      boolean flag6 = false;
@@ -4553,7 +4560,7 @@ public class Minecraft implements IThreadListener {
                   }
 
                   try {
-                     clientHoliday = HolidayDetector.getCurrentHoliday();
+                     clientHoliday = ClientHoliday.NONE;
                      clientHoliday2 = ClientHoliday.CHRISTMAS_24;
                   } catch (Exception e5) {
                      boolean flag9 = false;
@@ -4592,7 +4599,7 @@ public class Minecraft implements IThreadListener {
                   }
 
                   try {
-                     clientHoliday = HolidayDetector.getCurrentHoliday();
+                     clientHoliday = ClientHoliday.NONE;
                      clientHoliday2 = ClientHoliday.CHRISTMAS_25;
                   } catch (Exception e8) {
                      boolean flag12 = false;
@@ -4631,7 +4638,7 @@ public class Minecraft implements IThreadListener {
                   }
 
                   try {
-                     clientHoliday = HolidayDetector.getCurrentHoliday();
+                     clientHoliday = ClientHoliday.NONE;
                      clientHoliday2 = ClientHoliday.CHRISTMAS_26;
                   } catch (Exception e11) {
                      boolean flag15 = false;
@@ -4670,7 +4677,7 @@ public class Minecraft implements IThreadListener {
                   }
 
                   try {
-                     clientHoliday = HolidayDetector.getCurrentHoliday();
+                     clientHoliday = ClientHoliday.NONE;
                      clientHoliday2 = ClientHoliday.MINIMI;
                   } catch (Exception e14) {
                      boolean flag18 = false;
@@ -5552,21 +5559,6 @@ public class Minecraft implements IThreadListener {
                break exitBlock28;
             }
 
-            isToggled = GpuVendorDetector.isNvidia();
-         }
-
-         exitBlock29:
-         if (isToggled) {
-            MotionBlur motionBlur = ClientManagers.moduleManager.motionBlur;
-            if (flag4) {
-               if (!ClientManagers.moduleManager.motionBlur.isToggled()) {
-                  break exitBlock29;
-               }
-
-               motionBlur = ClientManagers.moduleManager.motionBlur;
-            }
-
-            motionBlur.applyMotionBlur();
          }
 
          this.updateDisplay();

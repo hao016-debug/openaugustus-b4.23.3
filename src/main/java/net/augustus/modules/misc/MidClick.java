@@ -6,18 +6,14 @@ import java.util.Set;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.events.listeners.ClickListener;
-import net.augustus.vendor.OnlineUserRegistry;
 import net.augustus.utils.input.KeyboardInputUtil;
 import net.augustus.ClientManagers;
 import net.augustus.events.EventClick;
 import net.augustus.settings.StringSetSetting;
 import net.augustus.settings.ActionSetting;
-import net.augustus.vendor.OnlineUserEntry;
 import net.augustus.utils.rotation.RayTraceUtil;
-import net.augustus.vendor.ElectricFriend;
 import net.augustus.settings.SettingChangeListener;
 import net.augustus.events.listeners.TickListener;
-import net.augustus.vendor.ElectricFriendManager;
 import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
@@ -98,17 +94,6 @@ public class MidClick extends Module implements ClickListener, TickListener {
          flag2 = this.reverse.getValue() != this.friends.contains(str);
       }
 
-      if (!flag && ClientManagers.moduleManager.irc.isToggled() && ClientManagers.moduleManager.irc.clientFriends.getValue()) {
-         OnlineUserEntry onlineUserEntry = (OnlineUserEntry)OnlineUserRegistry.usersByIngameName.get(str);
-         if (ClientManagers.moduleManager.irc.yourFriendsOnly.getValue() && onlineUserEntry != null) {
-            String clientUsername = onlineUserEntry.getClientUsername();
-            ElectricFriend electricFriend = (ElectricFriend)ElectricFriendManager.getFriends2().get(clientUsername);
-            flag2 = electricFriend != null && electricFriend.getStatus() > 0;
-         } else if (onlineUserEntry != null) {
-            flag2 = true;
-         }
-      }
-
       return flag2;
    }
 
@@ -151,8 +136,6 @@ public class MidClick extends Module implements ClickListener, TickListener {
 
          this.partyFriends.clear();
       }
-
-      ClientManagers.moduleManager.irc.updateAutoUnfriendState();
    }
 
    @Override

@@ -52,6 +52,7 @@ public class HitBoxTargetEspMode extends AbstractColoredTargetEspMode {
          GL11.glLineWidth((float)(this.hitBoxLineWidth.getValue() / 2.0));
          RenderUtil.setGlColorWithAlpha(n, 1.0F);
          RenderUtil.drawWireframeBox2(f - f2, f3 - f4, f5 - f2, f + f2, f3 + f6, f5 + f2);
+         GL11.glLineWidth(1.0F);
       }
    }
 

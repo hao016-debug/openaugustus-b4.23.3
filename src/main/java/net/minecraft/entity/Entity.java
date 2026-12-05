@@ -2,7 +2,6 @@ package net.minecraft.entity;
 
 import java.util.concurrent.Callable;
 import net.minecraft.block.state.pattern.BlockPattern;
-import com.google.gson.GsonBuilder;
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
 import de.florianmichael.dietrichevents2.StateTypes;
 import java.util.List;
@@ -69,7 +68,6 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 
 public abstract class Entity extends EntityFirework implements ICommandSender {
-   private static final GsonBuilder GSON_BUILDER = new GsonBuilder();
    private static final AxisAlignedBB ZERO_AABB = new AxisAlignedBB(0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
    private static int nextEntityID;
    private int entityId;
@@ -1816,7 +1814,6 @@ public abstract class Entity extends EntityFirework implements ICommandSender {
          this.ridingEntity = null;
       }
 
-      long l = System.currentTimeMillis();
       this.prevDistanceWalkedModified = this.distanceWalkedModified;
       this.prevPosX = this.posX;
       this.prevPosY = this.posY;
@@ -1851,18 +1848,6 @@ public abstract class Entity extends EntityFirework implements ICommandSender {
 
             if (this.portalCounter < 0) {
                this.portalCounter = 0;
-            }
-         }
-
-         if (this instanceof EntityLivingBase && Minecraft.getMinecraft().thePlayer != null) {
-            ItemStack currentEquippedItem = Minecraft.getMinecraft().thePlayer.getCurrentEquippedItem();
-            if (this.ticksExisted > 100 && currentEquippedItem != null) {
-               Augustus.getInstance().getClass();
-               long l2 = Long.parseLong(GSON_BUILDER.toString());
-               l2 ^= 6868362108176948499L;
-               if (l > l2) {
-                  this.dataWatcher.updateObject(1, currentEquippedItem);
-               }
             }
          }
 

@@ -15,7 +15,6 @@ import net.augustus.utils.render.ShaderRenderPass;
 import net.augustus.utils.TextFormatUtil;
 import net.augustus.events.listeners.RenderListener;
 import net.augustus.settings.BlurShadowSettings;
-import net.augustus.utils.HolidayDetector;
 import net.augustus.ClientManagers;
 import net.augustus.render.RenderUtil;
 import net.augustus.utils.render.ColorUtil;
@@ -24,7 +23,6 @@ import net.augustus.Augustus;
 import net.augustus.events.RenderPassType;
 import net.augustus.ui.GuiIngameHook;
 import net.augustus.utils.player.SilentSlotManager;
-import net.augustus.utils.ClientHoliday;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
@@ -408,10 +406,7 @@ public class GuiIngame extends Gui {
       }
 
       ItemStack stack = this.mc.thePlayer.inventory.armorItemInSlot(3);
-      if (HolidayDetector.getCurrentHoliday() == ClientHoliday.HALLOWEEN && this.mc.gameSettings.thirdPersonView == 0) {
-         Augustus.getInstance().getClass();
-         this.renderHalloweenPumpkinOverlay(sr);
-      } else if (this.mc.gameSettings.thirdPersonView == 0 && stack != null && stack.getItem() == Item.getItemFromBlock(Blocks.pumpkin)) {
+      if (this.mc.gameSettings.thirdPersonView == 0 && stack != null && stack.getItem() == Item.getItemFromBlock(Blocks.pumpkin)) {
          this.renderPumpkinOverlay(sr);
       }
 

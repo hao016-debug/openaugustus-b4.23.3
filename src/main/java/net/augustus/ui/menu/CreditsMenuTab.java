@@ -67,13 +67,13 @@ public class CreditsMenuTab extends ClientMenuTab {
          int n4 = (int)((double)n3 + this.scrollBar.getClampedScrollOffset());
          GlStateManager.pushMatrix();
          GlStateManager.translate((float)(this.width + 102) / 2.0F - 150.0F, (float)n4, 0.0F);
-         if (ClientManagers.moduleManager.augustusServer.roundedButtons.getValue()) {
+         if (ClientManagers.moduleManager.clientSettings.roundedButtons.getValue()) {
             RenderUtil.drawRoundedRect(
                0.0F,
                0.0F,
                300.0F,
                (float)(creditsSection.calculateHeight() - 2),
-               (float)ClientManagers.moduleManager.augustusServer.roundFactor.getValue(),
+               (float)ClientManagers.moduleManager.clientSettings.roundFactor.getValue(),
                1,
                -2147483648
             );

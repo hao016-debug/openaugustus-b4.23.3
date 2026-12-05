@@ -10,7 +10,7 @@ import net.augustus.utils.animation.EasingType;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Set;
-import net.augustus.modules.misc.AugustusServer;
+import net.augustus.modules.misc.ClientSettings;
 import net.augustus.utils.interfaces.MC;
 import net.minecraft.client.gui.ScaledResolution;
 import org.lwjgl.input.Mouse;
@@ -119,7 +119,7 @@ public final class QuickActionsSidebar implements MC {
             if (flag) {
                ContextMenuItem contextMenuItem = this.findItemByText(str);
                if (contextMenuItem != null) {
-                  AugustusServer.playButtonClickSound();
+                  ClientSettings.playButtonClickSound();
                   contextMenuItem.onClick(str);
                   return true;
                }

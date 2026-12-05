@@ -6,20 +6,20 @@ import java.awt.Font;
 import java.awt.FontFormatException;
 import java.io.File;
 import java.io.IOException;
-import java.util.concurrent.CompletableFuture;
 
 public class DynamicFontUtil extends CustomFontUtil {
    private File fontFile;
    private String resourcePath;
    private final Int2ObjectMap sizedFontCache;
    private int currentFontSize;
+   private Font rawFont;
 
    public DynamicFontUtil(String str, String str2, int n) {
        super(str, FontManager.loadFontResource(str2, n));
       this.sizedFontCache = new Int2ObjectOpenHashMap();
       this.currentFontSize = this.awtFont.getSize();
       this.resourcePath = str2;
-      this.preloadFontSizes(Integer.MAX_VALUE);
+      this.preloadFontSizes();
    }
 
    public DynamicFontUtil(String str, File file, int n, int n2) {
@@ -27,35 +27,27 @@ public class DynamicFontUtil extends CustomFontUtil {
       this.sizedFontCache = new Int2ObjectOpenHashMap();
       this.currentFontSize = this.awtFont.getSize();
       this.fontFile = file;
-      CompletableFuture.runAsync(() -> this.preloadFileFontsAsync(n2));
    }
 
-   private void preloadFileFontsAsync(int n) {
-      this.preloadFontSizes(n);
-   }
-
-   private void preloadFontSizes(int n) {
-
-      try {
-         Font font;
-         if (this.fontFile != null) {
-            font = FontManager.loadRawFontFile(this.fontFile);
-         } else {
-            font = FontManager.loadRawFontResource(this.resourcePath);
+   private void preloadFontSizes() {
+      Font font = this.getRawFont();
+      if (font != null) {
+         for (int i = 16; i < 80; i++) {
+            this.sizedFontCache.put(i, new UnicodeFontRenderer(FontManager.deriveFontSize(font, i)));
          }
-
-         if (n == Integer.MAX_VALUE) {
-            for (int i = 16; i < 80; i++) {
-               this.sizedFontCache.put(i, new UnicodeFontRenderer(FontManager.deriveFontSize(font, i)));
-            }
-         } else {
-            for (int j = 16; j < 80; j++) {
-               this.sizedFontCache.put(j, new UnicodeFontRenderer(FontManager.deriveFontSize(font, j), (float)n));
-            }
-         }
-      } catch (FontFormatException | IOException e) {
-         e.printStackTrace();
       }
+   }
+
+   private Font getRawFont() {
+      if (this.rawFont == null) {
+         try {
+            this.rawFont = this.fontFile != null ? FontManager.loadRawFontFile(this.fontFile) : FontManager.loadRawFontResource(this.resourcePath);
+         } catch (FontFormatException | IOException e) {
+            e.printStackTrace();
+         }
+      }
+
+      return this.rawFont;
    }
 
    public void setFontSize(int n) {
@@ -64,11 +56,9 @@ public class DynamicFontUtil extends CustomFontUtil {
          if (unicodeFontRenderer2 != null) {
             this.unicodeFontRenderer = unicodeFontRenderer2;
          } else {
-            Font font;
-            if (this.fontFile != null) {
-               font = FontManager.loadFontFile(this.fontFile, n);
-            } else {
-               font = FontManager.loadFontResource(this.resourcePath, n);
+            Font font = this.getRawFont() != null ? FontManager.deriveFontSize(this.rawFont, n) : null;
+            if (font == null) {
+               return;
             }
 
             if (this.scaleOverride == Integer.MAX_VALUE) {
@@ -76,6 +66,8 @@ public class DynamicFontUtil extends CustomFontUtil {
             } else {
                this.unicodeFontRenderer = new UnicodeFontRenderer(font, (float)this.scaleOverride);
             }
+
+            this.sizedFontCache.put(n, this.unicodeFontRenderer);
          }
 
          this.awtFont = this.unicodeFontRenderer.getAwtFont();
@@ -90,11 +82,6 @@ public class DynamicFontUtil extends CustomFontUtil {
       this.sizedFontCache = new Int2ObjectOpenHashMap();
       this.currentFontSize = this.awtFont.getSize();
       this.resourcePath = str2;
-      CompletableFuture.runAsync(() -> this.preloadResourceFontsAsync(n2));
-   }
-
-   private void preloadResourceFontsAsync(int n) {
-      this.preloadFontSizes(n);
    }
 
 }

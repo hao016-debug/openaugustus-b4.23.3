@@ -16,6 +16,7 @@ public class VisGraph {
    private final BitSet bitSet = new BitSet(4096);
    private static final int[] INDEX_OF_EDGES = new int[1352];
    private int empty = 4096;
+   private boolean limitScan;
 
    static {
       int n = 0;
@@ -58,6 +59,10 @@ public class VisGraph {
       return this.floodFill(getIndex(pos));
    }
 
+   public void setLimitScan(boolean limitScan) {
+      this.limitScan = limitScan;
+   }
+
    public SetVisibility computeVisibility() {
       SetVisibility setVisibility = new SetVisibility();
       if (4096 - this.empty < 256) {
@@ -91,6 +96,9 @@ public class VisGraph {
       while (!arrayDeque.isEmpty()) {
          int n2 = (Integer)arrayDeque.poll();
          this.addEdges(n2, enumSet);
+         if (this.limitScan && enumSet.size() > 1) {
+            return enumSet;
+         }
 
          for (EnumFacing facing : EnumFacing.VALUES) {
             int neighborIndexAtFace = this.getNeighborIndexAtFace(n2, facing);

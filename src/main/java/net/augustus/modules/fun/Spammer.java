@@ -90,10 +90,7 @@ public class Spammer extends Module implements TickListener {
          if (textInputSetting != null) {
             String str2 = textInputSetting.getValue().toLowerCase(Locale.ROOT);
             CommandManager commandManager = Augustus.getInstance().getCommandManager();
-            if (!str2.startsWith(commandManager.aquaCommand.getCommand().toLowerCase(Locale.ROOT))
-               && !str2.startsWith(commandManager.ircCommand.getCommand().toLowerCase(Locale.ROOT))
-               && !str2.startsWith(commandManager.replyCommand.getCommand().toLowerCase(Locale.ROOT))
-               && !str2.startsWith(commandManager.msgCommand.getCommand().toLowerCase(Locale.ROOT))) {
+            if (!str2.startsWith(commandManager.aquaCommand.getCommand().toLowerCase(Locale.ROOT))) {
                this.blockedCommandAttempts = 0;
                str2 = this.replacePlaceholders(textInputSetting.getValue(), str);
                mc.thePlayer.sendChatMessage(str2);

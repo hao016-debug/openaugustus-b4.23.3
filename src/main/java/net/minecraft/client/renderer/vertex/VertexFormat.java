@@ -14,6 +14,7 @@ public class VertexFormat {
    private int colorOffset = -1;
    private IntArrayList uvOffsetsById = new IntArrayList();
    private int normalOffset = -1;
+   private int cachedHashCode;
 
    public int getIntegerSize() {
       return this.nextOffset / 4;
@@ -28,6 +29,7 @@ public class VertexFormat {
    }
 
    public VertexFormat addElement(VertexFormatElement vertexFormatElement) {
+      this.cachedHashCode = 0;
       if (vertexFormatElement.isPositionElement() && this.hasPosition()) {
          LOGGER.warn("VertexFormat error: Trying to add a position VertexFormatElement when one already exists, ignoring.");
          return this;
@@ -94,9 +96,15 @@ public class VertexFormat {
 
    @Override
    public int hashCode() {
+      if (this.cachedHashCode != 0) {
+         return this.cachedHashCode;
+      }
+
       int n = this.elements.hashCode();
       n = 31 * n + this.offsets.hashCode();
-      return 31 * n + this.nextOffset;
+      n = 31 * n + this.nextOffset;
+      this.cachedHashCode = n;
+      return n;
    }
 
    public VertexFormat(VertexFormat vertexFormat) {
@@ -107,6 +115,7 @@ public class VertexFormat {
       }
 
       this.nextOffset = vertexFormat.getNextOffset();
+      this.cachedHashCode = 0;
    }
 
    public void clear() {
@@ -116,6 +125,7 @@ public class VertexFormat {
       this.uvOffsetsById.clear();
       this.normalOffset = -1;
       this.nextOffset = 0;
+      this.cachedHashCode = 0;
    }
 
    public int getNormalOffset() {

@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
-import net.augustus.modules.misc.AugustusServer;
+import net.augustus.modules.misc.ClientSettings;
 import net.augustus.ClientManagers;
 import net.augustus.settings.property.BooleanProperty;
 import net.augustus.events.listeners.TickListener;
@@ -49,8 +49,8 @@ public class ShuffleMode extends Module implements TickListener {
             BooleanProperty mt = this.mT;
             Boolean bool = false;
             mt.setValue(bool);
-            if (mc.theWorld != null && ClientManagers.moduleManager.augustusServer.moduleToggleSound.getValue() && this.isToggleSoundEnabled()) {
-               PacketThreadUtil.runOnMainThread(() -> AugustusServer.playModuleDisableSound());
+            if (mc.theWorld != null && ClientManagers.moduleManager.clientSettings.moduleToggleSound.getValue() && this.isToggleSoundEnabled()) {
+               PacketThreadUtil.runOnMainThread(() -> ClientSettings.playModuleDisableSound());
             }
 
             this.onDisable();
@@ -61,8 +61,8 @@ public class ShuffleMode extends Module implements TickListener {
             BooleanProperty mt2 = this.mT;
             Boolean bool3 = true;
             mt2.setValue(bool3);
-            if (mc.theWorld != null && ClientManagers.moduleManager.augustusServer.moduleToggleSound.getValue() && this.isToggleSoundEnabled()) {
-               PacketThreadUtil.runOnMainThread(() -> AugustusServer.playModuleEnableSound());
+            if (mc.theWorld != null && ClientManagers.moduleManager.clientSettings.moduleToggleSound.getValue() && this.isToggleSoundEnabled()) {
+               PacketThreadUtil.runOnMainThread(() -> ClientSettings.playModuleEnableSound());
             }
 
             this.onEnable();

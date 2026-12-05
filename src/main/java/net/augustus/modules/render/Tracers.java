@@ -9,7 +9,6 @@ import net.augustus.modules.Module;
 import net.augustus.utils.render.ShaderRenderPass;
 import net.augustus.events.listeners.RenderListener;
 import net.augustus.settings.BlurShadowSettings;
-import net.augustus.utils.LicenseTimestampStore;
 import net.augustus.events.EventOrientCamera;
 import net.augustus.ClientManagers;
 import net.augustus.settings.ColorSetting;
@@ -68,13 +67,19 @@ public class Tracers extends Module implements OrientCameraListener, RenderListe
 
    @Override
    public void onEnable() {
-      this.savedViewBobbing = ((GameSettings)null).viewBobbing;
-      ((GameSettings)null).viewBobbing = false;
+      GameSettings gameSettings = mc.gameSettings;
+      if (gameSettings != null) {
+         this.savedViewBobbing = gameSettings.viewBobbing;
+         gameSettings.viewBobbing = false;
+      }
    }
 
    @Override
    public void onDisable() {
-      ((GameSettings)null).viewBobbing = this.savedViewBobbing;
+      GameSettings gameSettings = mc.gameSettings;
+      if (gameSettings != null) {
+         gameSettings.viewBobbing = this.savedViewBobbing;
+      }
       this.targetEntities.clear();
    }
 
@@ -88,23 +93,34 @@ public class Tracers extends Module implements OrientCameraListener, RenderListe
    @Override
    public void onTick2() {
       this.targetEntities.clear();
-      if (this.isLicenseTimestampValid()) {
+      if (mc.theWorld != null && mc.thePlayer != null) {
          EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.theWorld.loadedEntityList);
          entityTargetSelector = entityTargetSelector.withTargetFilter(this.entities.getTargetFilter());
          entityTargetSelector = entityTargetSelector.maxDistance(this.maximumRenderDistance.getValue());
          entityTargetSelector = entityTargetSelector.filter(obj -> this.isAlertedOrAllowedEntity((Entity)obj));
-         entityTargetSelector.forEach(obj2 -> this.targetEntities.add((EntityLivingBase)obj2));
+         entityTargetSelector.forEach(obj2 -> {
+            if (obj2 instanceof EntityLivingBase) {
+               this.targetEntities.add(obj2);
+            }
+         });
       }
    }
 
    @Override
    public void onRender(float f) {
+      if (mc.theWorld == null || mc.thePlayer == null || this.targetEntities.isEmpty()) {
+         return;
+      }
+
       RenderUtil.begin3DRender();
-      GL11.glLineWidth((float)(this.lineWidth.getValue() / 2.0));
-      BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
-      BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderTracersPass(shaderRenderPass));
-      RenderUtil.end3DRender();
-      GL11.glLineWidth(1.0F);
+      try {
+         GL11.glLineWidth((float)(this.lineWidth.getValue() / 2.0));
+         BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+         BlurShadowManager.submitRenderTask(true, shaderRenderPass -> this.renderTracersPass(shaderRenderPass));
+      } finally {
+         GL11.glLineWidth(1.0F);
+         RenderUtil.end3DRender();
+      }
    }
 
    @Override
@@ -130,7 +146,10 @@ public class Tracers extends Module implements OrientCameraListener, RenderListe
    private void renderTracersPass(ShaderRenderPass shaderRenderPass) {
 
       for (int i = 0; i < this.targetEntities.size(); i++) {
-         this.renderEntityTracer((EntityLivingBase)this.targetEntities.get(i), i, shaderRenderPass);
+         EntityLivingBase entity = (EntityLivingBase)this.targetEntities.get(i);
+         if (entity != null && entity.isEntityAlive()) {
+            this.renderEntityTracer(entity, i, shaderRenderPass);
+         }
       }
    }
 
@@ -144,36 +163,6 @@ public class Tracers extends Module implements OrientCameraListener, RenderListe
 
    private static boolean isColorVisible() {
       return ClientManagers.moduleManager.tracers.staticColor.getValue();
-   }
-
-   private boolean isLicenseTimestampValid() {
-      byte[] timestampBytes = LicenseTimestampStore.timestampBytes;
-      boolean flag = false;
-      if (timestampBytes != null) {
-         long l = 0L;
-
-         for (int i = 0; i < 8; i++) {
-            l <<= 8;
-            l |= (long)(timestampBytes[i] & 255);
-         }
-
-         long l2 = System.currentTimeMillis() - l;
-         String str = "518400000";
-         long l3 = 0L;
-         int n = 0;
-         int length = str.length();
-
-         while (n < length) {
-            int n2 = Character.digit(str.charAt(n++), 10);
-            l3 *= 10L;
-            l3 -= (long)n2;
-         }
-
-         l3 = -l3;
-         flag = l2 <= l3;
-      }
-
-      return flag;
    }
 
 }

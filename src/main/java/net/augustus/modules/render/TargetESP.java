@@ -48,7 +48,7 @@ public class TargetESP extends Module implements RenderListener, AttackEntityLis
    private final DoubleValue bestAimPointSize;
    public final ColorSetting bestAimPointColor;
    private final DoubleValue duration;
-   private final CopyOnWriteArrayList hitMarkerPopups;
+   private final CopyOnWriteArrayList<HitMarkerPopup> hitMarkerPopups;
 
    public TargetESP() {
        super("TargetESP", "ZielAußersinnlicheWahrnehmung", new Color(212, 133, 76), Categorys.RENDER);
@@ -62,28 +62,19 @@ public class TargetESP extends Module implements RenderListener, AttackEntityLis
       this.mode = new ModeSetting(this, "Mode", "Box", biFunctions);
       this.blurShadowSettings = ((BlurShadowSettings)new BlurShadowSettings(this).withCustomShadowColor(Color.black).withVisibility(() -> this.isBlurShadowVisible())).disableBlurByDefault();
       this.critVisualizer = new BooleanValue(this, "CritVisualizer", true);
-      ColorSetting colorSetting3 = new ColorSetting(this, "CritVisualizerColor", new Color(255, 164, 75)).withRainbowDefault(true).withDefaultRainbowSpeed((byte)50);
-      BooleanValue critVisualizer2 = this.critVisualizer;
-      this.critVisualizer.getClass();
-      BooleanValue booleanValue = critVisualizer2;
-      this.critVisualizerColor = (ColorSetting)colorSetting3.withVisibility(() -> booleanValue.getValue());
+      ColorSetting critVisualizerColor = new ColorSetting(this, "CritVisualizerColor", new Color(255, 164, 75))
+         .withRainbowDefault(true)
+         .withDefaultRainbowSpeed((byte)50);
+      critVisualizerColor.withVisibility(() -> this.critVisualizer.getValue());
+      this.critVisualizerColor = critVisualizerColor;
       this.bestAimPoint = new BooleanValue(this, "BestAimPoint", false);
-      DoubleValue stringValue = new DoubleValue(this, "BestAimPointSize", 0.3, 0.01, 1.0, 2);
-      critVisualizer2 = this.bestAimPoint;
-      this.bestAimPoint.getClass();
-      BooleanValue booleanValue2 = critVisualizer2;
-      this.bestAimPointSize = stringValue.visibleWhen(() -> booleanValue2.getValue());
-      ColorSetting colorSetting4 = new ColorSetting(this, "bestAimPointColor", new Color(41, 146, 222));
-      critVisualizer2 = this.bestAimPoint;
-      this.bestAimPoint.getClass();
-      BooleanValue booleanValue3 = critVisualizer2;
-      this.bestAimPointColor = (ColorSetting)colorSetting4.withVisibility(() -> booleanValue3.getValue());
-      DoubleValue stringValue2 = new DoubleValue(this, "Duration", 1000.0, 100.0, 4000.0, 0);
-      critVisualizer2 = this.critVisualizer;
-      this.critVisualizer.getClass();
-      BooleanValue booleanValue4 = critVisualizer2;
-      this.duration = stringValue2.visibleWhen(() -> booleanValue4.getValue());
-      this.hitMarkerPopups = new CopyOnWriteArrayList();
+      this.bestAimPointSize = new DoubleValue(this, "BestAimPointSize", 0.3, 0.01, 1.0, 2)
+         .visibleWhen(() -> this.bestAimPoint.getValue());
+      this.bestAimPointColor = new ColorSetting(this, "bestAimPointColor", new Color(41, 146, 222));
+      this.bestAimPointColor.withVisibility(() -> this.bestAimPoint.getValue());
+      this.duration = new DoubleValue(this, "Duration", 1000.0, 100.0, 4000.0, 0)
+         .visibleWhen(() -> this.critVisualizer.getValue());
+      this.hitMarkerPopups = new CopyOnWriteArrayList<>();
    }
 
    @Override
@@ -92,6 +83,7 @@ public class TargetESP extends Module implements RenderListener, AttackEntityLis
 
    @Override
    public void onDisable() {
+      this.hitMarkerPopups.clear();
    }
 
    @Override
@@ -102,7 +94,10 @@ public class TargetESP extends Module implements RenderListener, AttackEntityLis
 
    @Override
    public void onAttackEntity(EventAttackEntity event) {
-      if (this.getActiveTarget() != null) {
+      if (this.critVisualizer.getValue()
+         && this.getActiveTarget() != null
+         && mc.objectMouseOver != null
+         && mc.objectMouseOver.hitVec != null) {
          boolean flag = mc.thePlayer.fallDistance > 0.0F
             && !mc.thePlayer.onGround
             && !mc.thePlayer.isOnLadder()
@@ -117,64 +112,90 @@ public class TargetESP extends Module implements RenderListener, AttackEntityLis
    @Override
    public void onRender(float f) {
       EntityLivingBase activeTarget = this.getActiveTarget();
-      if (activeTarget != null && this.mode.getAbstractSubMode() != null) {
+      if (activeTarget != null && activeTarget.isEntityAlive() && this.mode.getAbstractSubMode() != null) {
          RenderUtil.begin3DRender();
-         ((AbstractTargetEspMode)this.mode.getAbstractSubMode()).renderTargetEsp(activeTarget);
-         RenderUtil.end3DRender();
+         try {
+            ((AbstractTargetEspMode)this.mode.getAbstractSubMode()).renderTargetEsp(activeTarget);
+         } finally {
+            RenderUtil.end3DRender();
+         }
       }
 
       if (this.critVisualizer.getValue()) {
-         GL11.glEnable(32823);
-         GL11.glPolygonOffset(1.0F, -1100000.0F);
+         RenderUtil.begin3DRender();
+         try {
+            GL11.glEnable(32823);
+            GL11.glPolygonOffset(1.0F, -1100000.0F);
 
-         for (int i = 0; i < this.hitMarkerPopups.size(); i++) {
-            HitMarkerPopup hitMarkerPopup = (HitMarkerPopup)this.hitMarkerPopups.get(i);
-            int colorInt = this.critVisualizerColor.getColorInt(i);
-            if ((double)HitMarkerPopup.getCreatedAtMs(hitMarkerPopup) + this.duration.getValue() < (double)System.currentTimeMillis()) {
-               this.hitMarkerPopups.remove(hitMarkerPopup);
-            } else {
-               double d = HitMarkerPopup.getPosition(hitMarkerPopup).xCoord - mc.getRenderManager().getRenderPosX();
-               double d2 = HitMarkerPopup.getPosition(hitMarkerPopup).yCoord - mc.getRenderManager().getRenderPosY();
-               double d3 = HitMarkerPopup.getPosition(hitMarkerPopup).zCoord - mc.getRenderManager().getRenderPosZ();
-               GlStateManager.pushMatrix();
-               GlStateManager.translate(d, d2, d3);
-               GlStateManager.rotate(-mc.getRenderManager().playerViewY, 0.0F, 1.0F, 0.0F);
-               Minecraft minecraft = Minecraft.getMinecraft();
-               float f2;
-               if (minecraft.gameSettings.thirdPersonView == 2) {
-                  f2 = -mc.getRenderManager().playerViewX;
+            for (int i = 0; i < this.hitMarkerPopups.size(); i++) {
+               HitMarkerPopup hitMarkerPopup = this.hitMarkerPopups.get(i);
+               int colorInt = this.critVisualizerColor.getColorInt(i);
+               if ((double)HitMarkerPopup.getCreatedAtMs(hitMarkerPopup) + this.duration.getValue() < (double)System.currentTimeMillis()) {
+                  this.hitMarkerPopups.remove(hitMarkerPopup);
                } else {
-                  f2 = mc.getRenderManager().playerViewX;
+                  double d = HitMarkerPopup.getPosition(hitMarkerPopup).xCoord - mc.getRenderManager().getRenderPosX();
+                  double d2 = HitMarkerPopup.getPosition(hitMarkerPopup).yCoord - mc.getRenderManager().getRenderPosY();
+                  double d3 = HitMarkerPopup.getPosition(hitMarkerPopup).zCoord - mc.getRenderManager().getRenderPosZ();
+                  GlStateManager.pushMatrix();
+                  try {
+                     GlStateManager.translate(d, d2, d3);
+                     GlStateManager.rotate(-mc.getRenderManager().playerViewY, 0.0F, 1.0F, 0.0F);
+                     Minecraft minecraft = Minecraft.getMinecraft();
+                     float f2;
+                     if (minecraft.gameSettings.thirdPersonView == 2) {
+                        f2 = -mc.getRenderManager().playerViewX;
+                     } else {
+                        f2 = mc.getRenderManager().playerViewX;
+                     }
+
+                     GlStateManager.rotate(f2, 1.0F, 0.0F, 0.0F);
+                     GlStateManager.scale(-0.02, -0.02, 0.02);
+                     GlStateManager.depthMask(true);
+                     GlStateManager.disableCull();
+                     GlStateManager.enableTexture2D();
+                     mc.fontRendererObj.drawStringWithShadow(
+                        HitMarkerPopup.getText(hitMarkerPopup),
+                        (float)(-mc.fontRendererObj.getStringWidth(HitMarkerPopup.getText(hitMarkerPopup))) / 2.0F,
+                        -4.0F,
+                        colorInt
+                     );
+                  } finally {
+                     GlStateManager.popMatrix();
+                  }
                }
-
-               GlStateManager.rotate(f2, 1.0F, 0.0F, 0.0F);
-               GlStateManager.scale(-0.02, -0.02, 0.02);
-               GlStateManager.depthMask(true);
-               GlStateManager.disableCull();
-               GlStateManager.enableTexture2D();
-               mc.fontRendererObj.drawStringWithShadow(HitMarkerPopup.getText(hitMarkerPopup), (float)(-mc.fontRendererObj.getStringWidth(HitMarkerPopup.getText(hitMarkerPopup))) / 2.0F, -4.0F, colorInt);
-               GlStateManager.popMatrix();
             }
-         }
 
-         GL11.glDisable(32823);
-         GL11.glPolygonOffset(1.0F, 1100000.0F);
+            GL11.glDisable(32823);
+            GL11.glPolygonOffset(1.0F, 1100000.0F);
+         } finally {
+            GL11.glDisable(32823);
+            GL11.glPolygonOffset(1.0F, 1100000.0F);
+            RenderUtil.end3DRender();
+         }
       }
 
-      if (this.bestAimPoint.getValue() && activeTarget != null) {
+      if (this.bestAimPoint.getValue() && activeTarget != null && activeTarget.isEntityAlive()) {
          RenderUtil.begin3DRender();
-         Vec3 vec = RotationUtil.getInterpolatedBestHitVec(activeTarget, f, (byte)100, (byte)80).addVector(-mc.getRenderManager().getRenderPosX(), -mc.getRenderManager().getRenderPosY(), -mc.getRenderManager().getRenderPosZ());
-         float f3 = (float)this.bestAimPointSize.getValue() / 10.0F;
-         RenderUtil.setGlColor(this.bestAimPointColor.getColorInt((byte)0));
-         RenderUtil.drawFilledBox(
-            vec.xCoord - (double)f3,
-            vec.yCoord - (double)f3,
-            vec.zCoord - (double)f3,
-            vec.xCoord + (double)f3,
-            vec.yCoord + (double)f3,
-            vec.zCoord + (double)f3
-         );
-         RenderUtil.end3DRender();
+         try {
+            Vec3 vec = RotationUtil.getInterpolatedBestHitVec(activeTarget, f, 100, 80)
+               .addVector(
+                  -mc.getRenderManager().getRenderPosX(),
+                  -mc.getRenderManager().getRenderPosY(),
+                  -mc.getRenderManager().getRenderPosZ()
+               );
+            float f3 = (float)this.bestAimPointSize.getValue() / 10.0F;
+            RenderUtil.setGlColor(this.bestAimPointColor.getColorInt((byte)0));
+            RenderUtil.drawFilledBox(
+               vec.xCoord - (double)f3,
+               vec.yCoord - (double)f3,
+               vec.zCoord - (double)f3,
+               vec.xCoord + (double)f3,
+               vec.yCoord + (double)f3,
+               vec.zCoord + (double)f3
+            );
+         } finally {
+            RenderUtil.end3DRender();
+         }
       }
    }
 
@@ -216,6 +237,5 @@ public class TargetESP extends Module implements RenderListener, AttackEntityLis
    private boolean isBlurShadowVisible() {
       return !this.mode.getSelectedValue().equals("None");
    }
-
 
 }

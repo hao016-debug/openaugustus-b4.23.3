@@ -12,6 +12,7 @@ public class StartMinecraftDirectory {
    }
 
    public static void main(String[] args) {
+      Start.setupNativeLibraryPaths();
       File file = new File(OSUtil.detectOS().getMinecraftDirectory());
       File file2 = new File(file + File.separator + "assets");
       Main.main(

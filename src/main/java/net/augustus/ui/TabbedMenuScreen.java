@@ -6,7 +6,7 @@ import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ShaderRenderPass;
 import java.io.IOException;
 import java.util.List;
-import net.augustus.modules.misc.AugustusServer;
+import net.augustus.modules.misc.ClientSettings;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
@@ -118,8 +118,7 @@ public class TabbedMenuScreen extends AugustusGuiScreen {
       float f2 = 2.0F;
       this.drawCenteredScaledString(str, f, 8.0F, f2);
       GL11.glPopMatrix();
-      AugustusServer.renderMainMenuAccountInfo();
-      AugustusServer.renderConnectionStatus(true);
+      ClientSettings.renderMainMenuAccountInfo();
       String statusText = ClientMenuTab.getStatusText(this.getSelectedTab());
       if (statusText != null) {
          float f5 = (float)(102 + this.width) / 2.0F;

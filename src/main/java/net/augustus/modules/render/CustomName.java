@@ -24,12 +24,15 @@ public class CustomName extends Module implements LoadWorldListener {
       this.nameFormatting = (StringValue)new StringValue(
          this, "Name-Formatting", "Xanax", new String[]{"Xanax", "Xanax2", "Centaurus", "Centaurus2", "Skid", "Simple"}
       ).withChangeListener(() -> this.refreshCustomName());
-      this.customName = (TextInputSetting)new TextInputSetting(this, "Custom name", "Example Name").withVisibility(() -> this.isCustomNameVisible());
+      this.customName = (TextInputSetting)((TextInputSetting)new TextInputSetting(this, "Custom name", "Example Name")
+            .withVisibility(() -> this.isCustomNameVisible()))
+         .withChangeListener(this::refreshCustomName);
       this.pcUserName = System.getProperty("user.name");
    }
 
    @Override
    public void onEnable() {
+      this.refreshCustomName();
    }
 
    @Override
@@ -47,13 +50,13 @@ public class CustomName extends Module implements LoadWorldListener {
             this.displayName2 = Augustus.getInstance().getUsername();
             break;
          case "IngameName":
-            this.displayName2 = mc.getSession().getUsername();
+            this.displayName2 = mc.getSession() == null ? "" : mc.getSession().getUsername();
             break;
          case "PCName":
             this.displayName2 = this.pcUserName;
             break;
          case "Custom":
-            this.displayName2 = this.customName.getValue();
+            this.displayName2 = this.customName.getValue() == null ? "" : this.customName.getValue();
       }
    }
 

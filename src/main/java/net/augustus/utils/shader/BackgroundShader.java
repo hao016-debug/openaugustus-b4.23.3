@@ -35,7 +35,7 @@ public class BackgroundShader implements MC {
          this.shaderProgram.setUniform1f(str, f2);
          String str2 = "timeDelta";
          this.shaderProgram.setUniform1f(str2, f2);
-         if (Augustus.getInstance().getModuleManager().augustusServer.mouseInputsOnBackgrounds.getValue()) {
+         if (Augustus.getInstance().getModuleManager().clientSettings.mouseInputsOnBackgrounds.getValue()) {
             ShaderProgram shaderProgram2 = this.shaderProgram;
             float f3 = (float)(-Mouse.getY());
             float x = (float)Mouse.getX();

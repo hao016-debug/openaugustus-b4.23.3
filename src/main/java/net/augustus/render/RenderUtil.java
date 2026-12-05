@@ -33,6 +33,7 @@ import org.lwjgl.opengl.GL11;
 public class RenderUtil implements MC {
    private static final GlStateSaver BATCH_GL_STATE_SAVER = GlStateSaver.create();
    private static final GlStateSaver GL_STATE_SAVER = GlStateSaver.create();
+   private static final FloatBuffer TRACER_MODELVIEW = BufferUtils.createFloatBuffer(16);
 
    public static void drawRect2(float f, float f2, float f3, float f4, float f5, float f6, float f7, float f8) {
       if (f < f3) {
@@ -79,7 +80,7 @@ public class RenderUtil implements MC {
       boolean flag4,
       int n3
    ) {
-      if (ClientManagers.moduleManager.augustusServer.useAntialiasedRoundRects.getValue()) {
+      if (ClientManagers.moduleManager.clientSettings.useAntialiasedRoundRects.getValue()) {
          RoundRectShader.getInstance().drawRoundedOutline2(f, f2, f3 - f, f4 - f2, f5, (float)n2, flag, flag2, flag4, flag3, n3);
       } else {
          drawRoundedRectOutlineGl(f, f2, f3, f4, f5, n, n2, flag, flag2, flag3, flag4, n3);
@@ -526,7 +527,7 @@ public class RenderUtil implements MC {
       boolean flag4,
       int n2
    ) {
-      if (ClientManagers.moduleManager.augustusServer.useAntialiasedRoundRects.getValue()) {
+      if (ClientManagers.moduleManager.clientSettings.useAntialiasedRoundRects.getValue()) {
          RoundRectShader.getInstance().drawRoundedRect2(f, f2, f3 - f, f4 - f2, f5, flag, flag2, flag4, flag3, n2);
       } else {
          drawRoundedRectGl(f, f2, f3, f4, f5, n, flag, flag2, flag3, flag4, n2);
@@ -1145,13 +1146,27 @@ public class RenderUtil implements MC {
    }
 
    private static void drawTracerSegment(float f, float f2, float f3, String str) {
-      float f4 = str.equals("Feet") ? 0.0F : ClientManagers.moduleManager.tracers.cameraEyeHeight;
+      double startX = 0.0;
+      double startY = 0.0;
+      double startZ = 0.0;
+      if (!str.equals("Feet")) {
+         TRACER_MODELVIEW.clear();
+         GL11.glGetFloat(2982, TRACER_MODELVIEW);
+         float[] modelView = new float[16];
+         TRACER_MODELVIEW.get(modelView);
+         double tx = (double)modelView[12];
+         double ty = (double)modelView[13];
+         double tz = (double)modelView[14];
+         startX = -((double)modelView[0] * tx + (double)modelView[1] * ty + (double)modelView[2] * tz) - (double)modelView[2];
+         startY = -((double)modelView[4] * tx + (double)modelView[5] * ty + (double)modelView[6] * tz) - (double)modelView[6];
+         startZ = -((double)modelView[8] * tx + (double)modelView[9] * ty + (double)modelView[10] * tz) - (double)modelView[10];
+      }
+
       Tessellator instance = Tessellator.getInstance();
       WorldRenderer worldRenderer = instance.getWorldRenderer();
       worldRenderer.begin(1, DefaultVertexFormats.POSITION);
-      worldRenderer.pos(0.0, (double)f4, 0.0).endVertex();
+      worldRenderer.pos(startX, startY, startZ).endVertex();
       worldRenderer.pos((double)f, (double)f2, (double)f3).endVertex();
-      worldRenderer.endVertex();
       instance.draw();
    }
 

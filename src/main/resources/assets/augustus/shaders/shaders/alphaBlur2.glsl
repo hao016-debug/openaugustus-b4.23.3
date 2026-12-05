@@ -14,7 +14,7 @@ float gaussian(float x, float sigma) {
 }
 
 void main() {
-    float radius = 1.75 * sigma;
+    float radius = floor(1.75 * sigma);
     vec2 step = texelSize * direction;
 
     float totalAlpha = 0.0;

@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "features": [
+    {
+      "name": "yaw_error",
+      "method": "minmax",
+      "lo": -180.0,
+      "hi": 180.0
+    },
+    {
+      "name": "pitch_error",
+      "method": "minmax",
+      "lo": -90.0,
+      "hi": 90.0
+    },
+    {
+      "name": "distance",
+      "method": "minmax",
+      "lo": 0.0,
+      "hi": 100.0
+    },
+    {
+      "name": "player_pitch",
+      "method": "minmax",
+      "lo": -90.0,
+      "hi": 90.0
+    },
+    {
+      "name": "target_hurt_time",
+      "method": "minmax",
+      "lo": 0.0,
+      "hi": 10.0
+    },
+    {
+      "name": "target_delta_x",
+      "method": "minmax",
+      "lo": -2.0,
+      "hi": 2.0
+    },
+    {
+      "name": "target_delta_y",
+      "method": "minmax",
+      "lo": -2.0,
+      "hi": 2.0
+    },
+    {
+      "name": "target_delta_z",
+      "method": "minmax",
+      "lo": -2.0,
+      "hi": 2.0
+    },
+    {
+      "name": "target_on_ground",
+      "method": "minmax",
+      "lo": 0.0,
+      "hi": 1.0
+    },
+    {
+      "name": "last_yaw_delta",
+      "method": "minmax",
+      "lo": -180.0,
+      "hi": 180.0
+    },
+    {
+      "name": "last_pitch_delta",
+      "method": "minmax",
+      "lo": -90.0,
+      "hi": 90.0
+    },
+    {
+      "name": "player_on_ground",
+      "method": "minmax",
+      "lo": 0.0,
+      "hi": 1.0
+    },
+    {
+      "name": "player_hurt_time",
+      "method": "minmax",
+      "lo": 0.0,
+      "hi": 10.0
+    },
+    {
+      "name": "player_motion_x",
+      "method": "minmax",
+      "lo": -2.0,
+      "hi": 2.0
+    },
+    {
+      "name": "player_motion_y",
+      "method": "minmax",
+      "lo": -2.0,
+      "hi": 2.0
+    },
+    {
+      "name": "player_motion_z",
+      "method": "minmax",
+      "lo": -2.0,
+      "hi": 2.0
+    },
+    {
+      "name": "jump_ground",
+      "method": "minmax",
+      "lo": 0.0,
+      "hi": 1.0
+    },
+    {
+      "name": "jump_ascending",
+      "method": "minmax",
+      "lo": 0.0,
+      "hi": 1.0
+    },
+    {
+      "name": "jump_peak",
+      "method": "minmax",
+      "lo": 0.0,
+      "hi": 1.0
+    },
+    {
+      "name": "jump_descending",
+      "method": "minmax",
+      "lo": 0.0,
+      "hi": 1.0
+    },
+    {
+      "name": "input_forward",
+      "method": "minmax",
+      "lo": 0.0,
+      "hi": 1.0
+    },
+    {
+      "name": "input_left",
+      "method": "minmax",
+      "lo": 0.0,
+      "hi": 1.0
+    },
+    {
+      "name": "input_right",
+      "method": "minmax",
+      "lo": 0.0,
+      "hi": 1.0
+    },
+    {
+      "name": "input_back",
+      "method": "minmax",
+      "lo": 0.0,
+      "hi": 1.0
+    },
+    {
+      "name": "input_jump",
+      "method": "minmax",
+      "lo": 0.0,
+      "hi": 1.0
+    },
+    {
+      "name": "view_angle",
+      "method": "minmax",
+      "lo": 0.0,
+      "hi": 180.0
+    },
+    {
+      "name": "target_hurt_event",
+      "method": "minmax",
+      "lo": 0.0,
+      "hi": 1.0
+    },
+    {
+      "name": "player_hurt_event",
+      "method": "minmax",
+      "lo": 0.0,
+      "hi": 1.0
+    }
+  ],
+  "targets": [
+    {
+      "name": "yaw_delta",
+      "method": "minmax",
+      "lo": -120.0,
+      "hi": 120.0
+    },
+    {
+      "name": "pitch_delta",
+      "method": "minmax",
+      "lo": -30.0,
+      "hi": 30.0
+    }
+  ]
+}

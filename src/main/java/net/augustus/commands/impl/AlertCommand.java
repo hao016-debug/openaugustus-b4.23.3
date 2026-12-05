@@ -11,7 +11,7 @@ import net.augustus.utils.math.NumberFormatUtil;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import net.augustus.modules.misc.AugustusServer;
+import net.augustus.modules.misc.ClientSettings;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.network.NetworkPlayerInfo;
 import net.minecraft.entity.player.EntityPlayer;
@@ -38,11 +38,11 @@ public class AlertCommand extends Command implements TickListener {
 
    public AlertCommand() {
        super("alert");
-      this.alertNames = new StringListSetting(Augustus.getInstance().getModuleManager().augustusServer, "AlertNames", new ArrayList());
-      AugustusServer augustusServer = Augustus.getInstance().getModuleManager().augustusServer;
+      this.alertNames = new StringListSetting(Augustus.getInstance().getModuleManager().clientSettings, "AlertNames", new ArrayList());
+      ClientSettings clientSettings = Augustus.getInstance().getModuleManager().clientSettings;
       ArrayList list = new ArrayList();
       String str = "AlertNumbers";
-      this.alertDistances = new DoubleListSetting(augustusServer, str, list);
+      this.alertDistances = new DoubleListSetting(clientSettings, str, list);
       this.alertMap = new HashMap();
       this.alertedPlayers = new HashSet();
       this.needsInit = true;

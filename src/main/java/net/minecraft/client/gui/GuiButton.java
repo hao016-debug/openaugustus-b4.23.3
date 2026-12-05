@@ -2,7 +2,7 @@ package net.minecraft.client.gui;
 
 import java.awt.Color;
 import net.augustus.modules.Module;
-import net.augustus.modules.misc.AugustusServer;
+import net.augustus.modules.misc.ClientSettings;
 import net.augustus.ClientManagers;
 import net.augustus.render.RenderUtil;
 import net.augustus.utils.render.ColorUtil;
@@ -73,13 +73,13 @@ public class GuiButton extends Gui {
             GlStateManager.enableBlend();
             GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
             GlStateManager.blendFunc(770, 771);
-            if (ClientManagers.moduleManager.augustusServer.roundedButtons.getValue()) {
+            if (ClientManagers.moduleManager.clientSettings.roundedButtons.getValue()) {
                RenderUtil.drawRoundedRect2(
                   f3 - f,
                   f4 - f2,
                   f3 + f,
                   f4 + f2,
-                  (float)ClientManagers.moduleManager.augustusServer.roundFactor.getValue(),
+                  (float)ClientManagers.moduleManager.clientSettings.roundFactor.getValue(),
                   1,
                   new Color(this.interpolateHoverColor(Augustus.getInstance().getClientColor(), -0.15))
                );
@@ -160,7 +160,7 @@ public class GuiButton extends Gui {
    }
 
    public void playPressSound(SoundHandler soundHandler) {
-      AugustusServer.playButtonClickSound();
+      ClientSettings.playButtonClickSound();
    }
 
    public int getHeight() {

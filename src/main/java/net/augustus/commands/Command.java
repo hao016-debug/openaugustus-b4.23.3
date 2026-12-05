@@ -16,7 +16,7 @@ public abstract class Command implements MC {
    }
 
    public String getCommand() {
-      return Augustus.getInstance().getModuleManager().augustusServer.commandPrefixes.getSelectedValue() + this.command;
+      return Augustus.getInstance().getModuleManager().clientSettings.commandPrefixes.getSelectedValue() + this.command;
    }
 
    public abstract void helpMessage();

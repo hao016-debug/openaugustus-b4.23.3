@@ -75,13 +75,13 @@ public class GuiConnecting extends GuiScreen {
       BlurShadowManager.submitRenderTask(
          false,
          shaderRenderPass -> {
-            if (ClientManagers.moduleManager.augustusServer.roundedButtons.getValue()) {
+            if (ClientManagers.moduleManager.clientSettings.roundedButtons.getValue()) {
                RenderUtil.drawRoundedRect(
                   (float)this.width / 2.0F - 100.0F,
                   (float)n2,
                   (float)this.width / 2.0F + 100.0F,
                   (float)(n2 + n),
-                  (float)ClientManagers.moduleManager.augustusServer.roundFactor.getValue(),
+                  (float)ClientManagers.moduleManager.clientSettings.roundFactor.getValue(),
                   1,
                   Integer.MIN_VALUE
                );

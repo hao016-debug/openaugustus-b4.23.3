@@ -6,7 +6,6 @@ import net.augustus.render.RenderUtil;
 import net.augustus.ui.GuiButtonClickHandler;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.augustus.modules.misc.AugustusServer;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiMultiplayer;
 import net.minecraft.client.gui.GuiOptions;
@@ -42,9 +41,9 @@ public final class SideMainMenuScreen extends AbstractMainMenuScreen {
    }
 
    private void renderSidebarBackdrop(ShaderRenderPass shaderRenderPass) {
-      if (ClientManagers.moduleManager.augustusServer.roundedButtons.getValue()) {
+      if (ClientManagers.moduleManager.clientSettings.roundedButtons.getValue()) {
          RenderUtil.drawRoundedRect(
-            0.0F, 0.0F, 156.0F, (float)this.height, (float)ClientManagers.moduleManager.augustusServer.roundFactor.getValue(), 1, Integer.MIN_VALUE
+            0.0F, 0.0F, 156.0F, (float)this.height, (float)ClientManagers.moduleManager.clientSettings.roundFactor.getValue(), 1, Integer.MIN_VALUE
          );
       } else {
          RenderUtil.drawRect3(0, 0, 156, this.height, Integer.MIN_VALUE);
@@ -78,7 +77,6 @@ public final class SideMainMenuScreen extends AbstractMainMenuScreen {
       GL11.glPushMatrix();
       GL11.glTranslated(78.0, (double)(this.getCenterY() + this.mc.fontRendererObj.FONT_HEIGHT * 2), 0.0);
       GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-      AugustusServer.renderConnectionStatus(false);
       GL11.glPopMatrix();
    }
 }

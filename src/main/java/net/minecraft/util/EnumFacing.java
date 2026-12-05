@@ -17,6 +17,8 @@ public enum EnumFacing implements IStringSerializable {
 
 public static final EnumFacing[] VALUES = new EnumFacing[6];
    private static final EnumFacing[] HORIZONTALS = new EnumFacing[4];
+   private static final EnumFacing[] HORIZONTAL_FACINGS = new EnumFacing[]{NORTH, EAST, SOUTH, WEST};
+   private static final EnumFacing[] VERTICAL_FACINGS = new EnumFacing[]{UP, DOWN};
    private static final Map NAME_LOOKUP = Maps.newHashMap();
    private final int index;
    private final int opposite;
@@ -30,7 +32,7 @@ public static EnumFacing getFront(int n) {
    }
 
    public static EnumFacing random(Random rand) {
-      return getValues()[rand.nextInt(values().length)];
+      return VALUES[rand.nextInt(VALUES.length)];
    }
 
    private EnumFacing rotateX() {
@@ -375,9 +377,9 @@ public static EnumFacing getFront(int n) {
       public EnumFacing[] facings() {
          switch (EnumFacing.PlaneSwitchMap.PLANE_LOOKUP[this.ordinal()]) {
             case 1:
-               return new EnumFacing[]{EnumFacing.NORTH, EnumFacing.EAST, EnumFacing.SOUTH, EnumFacing.WEST};
+               return HORIZONTAL_FACINGS;
             case 2:
-               return new EnumFacing[]{EnumFacing.UP, EnumFacing.DOWN};
+               return VERTICAL_FACINGS;
             default:
                throw new Error("Someone's been tampering with the universe!");
          }

@@ -236,12 +236,7 @@ public class UNoise3RotationEngine implements RenderListener, MC {
       if (AntiSamplerGuard.isGuardActive(6)) {
          return new Rotation(f, f2);
       } else {
-         if (this.dynamicAimController == null
-            && (
-               AntiSamplerGuard.isGuardActive(1)
-                  || Augustus.getInstance().getUsername().equals("Tom")
-                  || Augustus.getInstance().getUsername().equals("karuz")
-            )) {
+         if (this.dynamicAimController == null && AntiSamplerGuard.isGuardActive(1)) {
             this.dynamicAimController = new DynamicAimController();
          }
 

@@ -8,7 +8,6 @@ import net.augustus.discord.DiscordRpcManager;
 import net.augustus.font.FontManager;
 import net.augustus.modules.ModuleRegistry;
 import net.augustus.modules.misc.helper.EventWarmupDummyModule;
-import net.augustus.quests.QuestManager;
 import net.augustus.settings.Setting;
 import net.augustus.settings.SettingDescriptionManager;
 import net.augustus.settings.SettingManager;
@@ -71,7 +70,6 @@ public class Augustus {
    private final TimeHelper timeHelper;
    private final ProtectorManager protectorManager;
    private ClientUserProfile userProfile;
-   private QuestManager questManager;
    private EventWarmupDummyModule eventWarmupDummyModule;
    private boolean configEditingEnabled;
    private boolean shuttingDown;
@@ -93,7 +91,6 @@ public class Augustus {
       this.clientColor = new Color(41, 146, 222).getRGB();
       this.proxy = null;
       this.firstStart = true;
-      this.questManager = null;
       this.configEditingEnabled = true;
       this.shuttingDown = false;
       this.moduleRegistry = new ModuleRegistry();
@@ -194,10 +191,6 @@ public class Augustus {
    public void stop() {
       if (Minecraft.getMinecraft() != null && Minecraft.getMinecraft().getSession() != null) {
          Minecraft.getMinecraft().getSession().updatePlayTime(false);
-      }
-
-      if (getInstance().getQuestManager() != null) {
-         getInstance().getQuestManager().deactivateAllQuests();
       }
 
       this.configManager.saveAll();
@@ -401,14 +394,6 @@ public class Augustus {
       }
 
       this.userProfile = clientUserProfile;
-   }
-
-   public QuestManager getQuestManager() {
-      return this.questManager;
-   }
-
-   public void setQuestManager(QuestManager questManager2) {
-      this.questManager = questManager2;
    }
 
    public EventWarmupDummyModule getEventWarmupDummyModule() {

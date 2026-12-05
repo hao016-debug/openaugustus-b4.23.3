@@ -9,7 +9,7 @@ import net.augustus.utils.shader.BackgroundShader;
 import net.augustus.utils.shader.BackgroundShaderManager;
 import java.io.IOException;
 import java.util.List;
-import net.augustus.modules.misc.AugustusServer;
+import net.augustus.modules.misc.ClientSettings;
 import net.minecraft.util.EnumChatFormatting;
 import org.lwjgl.opengl.GL11;
 
@@ -48,13 +48,13 @@ public class BackgroundMenuTab extends ClientMenuTab {
       for (BackgroundShader backgroundShader : (Iterable<BackgroundShader>)(this.getBackgroundShaders())) {
          float f3 = (float)((double)((float)((double)n3 * this.scrollBar.itemHeight)) + this.scrollBar.getClampedScrollOffset());
          double d = this.scrollBar.itemHeight + ((double)n3 * this.scrollBar.itemHeight - 2.0);
-         if (ClientManagers.moduleManager.augustusServer.roundedButtons.getValue()) {
+         if (ClientManagers.moduleManager.clientSettings.roundedButtons.getValue()) {
             RenderUtil.drawRoundedRect(
                f2 - 150.0F,
                f3,
                f2 + 150.0F,
                (float)((double)((float)d) + this.scrollBar.getClampedScrollOffset()),
-               (float)ClientManagers.moduleManager.augustusServer.roundFactor.getValue(),
+               (float)ClientManagers.moduleManager.clientSettings.roundFactor.getValue(),
                1,
                -2147483648
             );
@@ -96,7 +96,7 @@ public class BackgroundMenuTab extends ClientMenuTab {
             (double)((float)((double)((float)(this.scrollBar.itemHeight + ((double)n * this.scrollBar.itemHeight - 2.0))) + this.scrollBar.getClampedScrollOffset()))
          )) {
             Augustus.getInstance().getBackgroundShaderManager().selectShader(backgroundShader.getName().toLowerCase());
-            AugustusServer.playButtonClickSound();
+            ClientSettings.playButtonClickSound();
          }
 
          n++;

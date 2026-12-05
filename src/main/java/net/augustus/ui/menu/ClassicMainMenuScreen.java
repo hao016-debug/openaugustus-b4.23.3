@@ -6,7 +6,6 @@ import net.augustus.render.RenderUtil;
 import net.augustus.ui.GuiButtonClickHandler;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.augustus.modules.misc.AugustusServer;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiMultiplayer;
 import net.minecraft.client.gui.GuiOptions;
@@ -20,13 +19,13 @@ public class ClassicMainMenuScreen extends AbstractMainMenuScreen {
    }
 
    private void renderMenuBackdrop(ShaderRenderPass shaderRenderPass) {
-      if (ClientManagers.moduleManager.augustusServer.roundedButtons.getValue()) {
+      if (ClientManagers.moduleManager.clientSettings.roundedButtons.getValue()) {
          RenderUtil.drawRoundedRect(
             (float)(this.getCenterX() - 115),
             (float)(this.getCenterY() / 2 + 21),
             (float)(this.getCenterX() + 115),
             (float)(this.getCenterY() / 2 + 154),
-            (float)ClientManagers.moduleManager.augustusServer.roundFactor.getValue(),
+            (float)ClientManagers.moduleManager.clientSettings.roundFactor.getValue(),
             1,
             Integer.MIN_VALUE
          );
@@ -78,7 +77,6 @@ public class ClassicMainMenuScreen extends AbstractMainMenuScreen {
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderMenuBackdrop(shaderRenderPass));
       super.drawContent(n, n2, f);
       GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-      AugustusServer.renderConnectionStatus(false);
       this.drawCenteredScaledString(Augustus.getInstance().getName(), (float)this.getCenterX() / 5.0F, (((float)this.getCenterY() / 2.0F - 24.0F) / 5.0F - 3.0F) / 2.0F + 3.0F, 5.0F);
    }
 

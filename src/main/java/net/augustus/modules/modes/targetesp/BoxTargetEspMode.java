@@ -55,6 +55,7 @@ public class BoxTargetEspMode extends AbstractColoredTargetEspMode {
          GL11.glLineWidth((float)(this.boxLineWidth.getValue() / 2.0));
          RenderUtil.setGlColorWithAlpha(n, 1.0F);
          RenderUtil.drawRotatedEntityBoxOutline(entity, f, f2 + entity.height + (float)this.boxAdjustYPos.getValue(), f3, (double)entity.width + this.boxAdjustWidth.getValue(), this.boxHeight.getValue());
+         GL11.glLineWidth(1.0F);
       }
    }
 

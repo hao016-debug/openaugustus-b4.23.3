@@ -1,6 +1,6 @@
 package net.minecraft.client;
 
-import net.augustus.modules.misc.AugustusServer;
+import net.augustus.modules.misc.ClientSettings;
 import net.augustus.utils.shader.BackgroundShader;
 import net.augustus.utils.render.ResizableFramebuffer;
 import net.augustus.Augustus;
@@ -88,8 +88,8 @@ public class LoadingScreenRenderer implements IProgressUpdate {
 
             Tessellator instance = Tessellator.getInstance();
             WorldRenderer worldRenderer = instance.getWorldRenderer();
-            AugustusServer augustusServer = Augustus.getInstance().getModuleManager().augustusServer;
-            if (augustusServer.isToggled() && augustusServer.customBackground.getValue()) {
+            ClientSettings clientSettings = Augustus.getInstance().getModuleManager().clientSettings;
+            if (clientSettings.isToggled() && clientSettings.customBackground.getValue()) {
                this.glStateSaver.setCull(false);
                this.glStateSaver.setTexture2D(true);
                this.glStateSaver.setBlend(false);

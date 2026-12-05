@@ -14,7 +14,7 @@ void main() {
     int samples = 0;
 
     // Box filter
-    for (float i = -radius; i <= radius; i += 1.0) {
+    for (float i = -floor(radius); i <= floor(radius); i += 1.0) {
         vec4 smpl = texture2D(texture, uv + direction * i * texelSize);
         totalAlpha += smpl.a;
         samples++;

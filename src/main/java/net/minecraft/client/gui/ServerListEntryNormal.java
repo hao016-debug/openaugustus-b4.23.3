@@ -124,7 +124,7 @@ public class ServerListEntryNormal implements GuiListExtended.IGuiListEntry {
          this.serverData.pingToServer = -2L;
          this.serverData.serverMOTD = "";
          this.serverData.populationInfo = "";
-         if (Augustus.getInstance().getModuleManager().augustusServer.fastServerPining1.getValue()) {
+         if (Augustus.getInstance().getModuleManager().clientSettings.fastServerPining1.getValue()) {
             CompletableFuture.runAsync(() -> {
                try {
                   this.owner.getOldServerPinger().ping(this.serverData);
@@ -273,7 +273,7 @@ public class ServerListEntryNormal implements GuiListExtended.IGuiListEntry {
          && Minecraft.getMinecraft().getSession() != null
          && this.serverData != null
          && Minecraft.getMinecraft().getSession().getAccountEntry() != null) {
-         switch (Augustus.getInstance().getModuleManager().augustusServer.banStatistics.getSelectedValue()) {
+         switch (Augustus.getInstance().getModuleManager().clientSettings.banStatistics.getSelectedValue()) {
             case "Icon":
                GlStateManager.color(1.0F, 1.0F, 1.0F, 0.6F);
                this.drawTextureAt(n2 + 4, n3 + 4, 22.0F, 22.0F, this.getAccountStatusIcon(this.serverData.serverIP));

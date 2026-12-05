@@ -4,7 +4,6 @@ import net.augustus.ClientManagers;
 import javazoom.jl.player.Player;
 import java.net.URL;
 import java.util.concurrent.atomic.AtomicBoolean;
-import net.augustus.modules.misc.AugustusServer;
 
 public class RadioStreamThread extends Thread {
    private Player player = null;

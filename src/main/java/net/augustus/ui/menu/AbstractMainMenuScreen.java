@@ -17,7 +17,7 @@ public class AbstractMainMenuScreen extends AugustusGuiScreen {
    @Override
    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
       if (Augustus.getInstance().firstStart) {
-         if (ClientManagers.moduleManager.augustusServer.welcomeSound.getValue()) {
+         if (ClientManagers.moduleManager.clientSettings.welcomeSound.getValue()) {
             ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE3);
          }
 
@@ -55,7 +55,7 @@ public class AbstractMainMenuScreen extends AugustusGuiScreen {
    }
 
    public static GuiScreen createMainMenuScreen() {
-      return (GuiScreen)(Augustus.getInstance().getModuleManager().augustusServer.sideMainMenu.getValue() ? new SideMainMenuScreen() : new ClassicMainMenuScreen());
+      return (GuiScreen)(Augustus.getInstance().getModuleManager().clientSettings.sideMainMenu.getValue() ? new SideMainMenuScreen() : new ClassicMainMenuScreen());
    }
 
 

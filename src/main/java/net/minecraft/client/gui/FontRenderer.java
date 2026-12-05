@@ -14,7 +14,6 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import net.augustus.vendor.OnlineUserRegistry;
-import net.augustus.utils.IrcPlayerTagFormatter;
 import net.augustus.font.IFontRenderer;
 import net.augustus.ClientManagers;
 import net.augustus.Augustus;
@@ -218,10 +217,6 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       } else {
          if (!flag) {
             str = OnlineUserRegistry.applyCustomNameTag(str);
-            String str2 = IrcPlayerTagFormatter.replacePlayerNames(str);
-            if (str2 != null) {
-               str = str2;
-            }
          }
 
          if (ClientManagers.moduleManager.protector.isToggled()) {

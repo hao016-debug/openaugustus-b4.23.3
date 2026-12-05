@@ -5,7 +5,7 @@ import com.google.common.base.Splitter;
 import com.google.common.collect.Lists;
 import java.io.IOException;
 import java.util.List;
-import net.augustus.modules.misc.AugustusServer;
+import net.augustus.modules.misc.ClientSettings;
 import net.augustus.viaversion.MultiplayerProtocolMenu;
 import net.augustus.ui.multiplayer.ServerListHost;
 import net.augustus.discord.DiscordRpcManager;
@@ -248,8 +248,7 @@ public class GuiMultiplayer extends GuiScreen implements ServerListHost, GuiYesN
       this.serverListSelector.drawScreen(mouseX, mouseY, partialTicks);
       drawCenteredString(this.fontRendererObj, I18n.format("multiplayer.title", new Object[0]), this.width / 2, 20, 16777215);
       super.drawScreen(mouseX, mouseY, partialTicks);
-      AugustusServer.renderMainMenuAccountInfo();
-      AugustusServer.renderConnectionStatus(false);
+      ClientSettings.renderMainMenuAccountInfo();
       this.renderHoveringText(this, mouseX, mouseY);
       MultiplayerProtocolMenu.getSidebar().drawSidebar(mouseX, mouseY, partialTicks);
    }

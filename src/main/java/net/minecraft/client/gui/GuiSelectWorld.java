@@ -7,7 +7,7 @@ import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.Collections;
 import java.util.List;
-import net.augustus.modules.misc.AugustusServer;
+import net.augustus.modules.misc.ClientSettings;
 import net.minecraft.client.AnvilConverterException;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.I18n;
@@ -71,8 +71,7 @@ public class GuiSelectWorld extends GuiScreen implements GuiYesNoCallback {
       this.availableWorlds.drawScreen(mouseX, mouseY, partialTicks);
       drawCenteredString(this.fontRendererObj, this.screenTitle, this.width / 2, 20, 16777215);
       super.drawScreen(mouseX, mouseY, partialTicks);
-      AugustusServer.renderMainMenuAccountInfo();
-      AugustusServer.renderConnectionStatus(false);
+      ClientSettings.renderMainMenuAccountInfo();
    }
 
    public void addWorldSelectionButtons() {

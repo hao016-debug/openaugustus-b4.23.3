@@ -2,7 +2,7 @@
 
 Complete, compilable, semantically cleaned pure-Java (JDK 8) source reconstruction of **Augustus b4.23.3** (Minecraft 1.8.8/1.8.9 + OptiFine HD U M5 + ShadersMod + Baritone 1.2.19 + WDL 1.8.9 + JLayer 1.0.1 + TheAltening + ViaVersion 5.7.1 / ViaBackwards / ViaRewind / ViaAprilFools / ViaLegacy + ElectricLauncher).
 
-All runtime bytecode, JNIC native methods (`client_jnic.dll` and `launcher_jnic.dll`), embedded resources, runtime dependencies, server-pushed encryption keys, post-auth client initializations, and obfuscated/decompiled source artifacts have been restored to clean, readable Java (`4,884` source files, `0` obfuscated packages, classes, fields, methods, `$` inner-class files, or `varN`/`labelN` locals). The original offline vendor/launcher/backend entrypoints (`ElectricLauncherMain`, `LauncherBootstrap`, `EncryptedClassLoader`, `AugustusServerClient`, `AugustusServerHandler`, `OnlineConfigManager` under `net.augustus.vendor.*`) are preserved in compilable form for reference while kept statically unreachable from `Start`/`Main`.
+All runtime bytecode, JNIC native methods (`client_jnic.dll` and `launcher_jnic.dll`), embedded resources, runtime dependencies, post-auth client initializations, and obfuscated/decompiled source artifacts have been restored to clean, readable Java. After the 2026-11-28 security hardening pass, the project contains `4,633` source files with `0` obfuscated packages, classes, fields, methods, `$` inner-class files, or `varN`/`labelN` locals. The remote launcher, C2 session stack, packet/network implementation, telemetry/Webhook reporting, remote file access, remote file writing, and online-config transport have been physically removed rather than left disabled.
 
 ## Backup Mirror (Anti-DMCA)
 
@@ -33,7 +33,7 @@ openaugustus/
 ├── libs/
 │   └── augustus-runtime-deps.jar                  # Bundled third-party runtime libraries
 └── src/main/
-    ├── java/                                      # 4,884 clean Java source files (zero obf/ dirs or $ files)
+    ├── java/                                      # 4,633 clean Java source files (zero obf/ dirs or $ files)
     │   ├── Start.java                             # Local client launcher entrypoint
     │   ├── net/minecraft/                         # Minecraft 1.8.8/1.8.9 (1,583 files, MCP-mapped, inner classes re-nested)
     │   ├── net/augustus/                          # Augustus b4.23.3 client & modules (1,962 files)
@@ -65,7 +65,22 @@ Requires **JDK 8** (with JavaFX `jfxrt.jar` for `ElectricLauncher`) and **Maven 
 mvn compile
 ```
 
-The project compiles cleanly to `target/classes` (`6,229` compiled classes, zero `native` JNIC dependencies).
+The project compiles cleanly to `target/classes` (`5,978` compiled classes, zero `native` JNIC dependencies).
+
+## Security Hardening
+
+The `b4.23.3.v2` source contained a dormant vendor backend capable of remote file enumeration/upload, remote file writing, Webhook-based telemetry, HWID reporting, and account-token reporting. The hardened tree removes:
+
+- `net.augustus.vendor.launcher` and all launcher/classloader entrypoints
+- `net.augustus.vendor.network`, `net.augustus.vendor.packet`, and the mTLS/RSA/AES C2 client stack
+- remote file inspection/upload and server file-write handlers
+- Discord Webhook and telemetry reporters
+- online config, IRC/AquaMessenger, heartbeat, HWID, integrity-challenge, and server-penalty handlers
+- server-pushed configuration key handling; local configs use the embedded local key
+
+Static verification requires zero matches for `connect.electriclauncher.de`, `discord.com/api/webhooks`, and the removed backdoor class names. The generated JAR must not contain any class under the removed `vendor/launcher`, `vendor/network`, or `vendor/packet` packages.
+
+TargetESP was repaired in the same pass by removing decompiler artifacts, protecting against null/dead targets, restoring GL state in `finally` blocks, and clamping Sigma animation speed to prevent division-by-zero and NaN vertex coordinates.
 
 ### Offline vs. Server-Backed Features
 
@@ -127,7 +142,7 @@ Augustus b4.23.3 uses a multi-layer protection stack combining an encrypted in-m
 - **Defeat:** Compared live `Augustus` singleton fields in both memory dumps against the decompiled startup path and audited every branch of `AugustusServerHandler`:
   - Initialized `PlayerRotationHandler`, `MouseWheelTracker`, `MinotarAvatarCache.preloadAccountAvatars`, `alarm.ogg` extraction, and async `ViaAugustus.initialize` directly in `Augustus.initializeClient` (also fixing a static-init ordering bug in `ViaLegacyGameProfileFetcher`).
   - Added a standalone timestamp fallback in `ProtectorManager.readTimestampHeader` when the launcher-injected `logo_64x64.png` timestamp resource is absent.
-  - Decoupled non-vendor gameplay tick logic from `VendorSessionTicker` into `Minecraft.java` and verified via full static bytecode reachability analysis that all offline vendor/launcher/backend entrypoints (`ElectricLauncherMain`, `LauncherBootstrap`, `EncryptedClassLoader`, `AugustusServerClient`, `AugustusServerHandler`, `OnlineConfigManager`) remain **0** reachable paths from `Start`/`Main`.
+  - Decoupled non-vendor gameplay tick logic from `VendorSessionTicker` into `Minecraft.java`. The later security-hardening pass physically removed the launcher/backend entrypoints (`ElectricLauncherMain`, `LauncherBootstrap`, `EncryptedClassLoader`, `AugustusServerClient`, `AugustusServerHandler`, `OnlineConfigManager`) plus the remote packet/network stack.
 
 ### 6. Source Cleanup & Semantic Remapping
 

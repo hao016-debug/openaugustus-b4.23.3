@@ -4,7 +4,6 @@ import java.awt.Color;
 import java.util.function.BiFunction;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
-import net.augustus.utils.LicenseTimestampStore;
 import net.augustus.events.listeners.MotionListener;
 import net.augustus.settings.ModeSetting;
 import net.augustus.modules.modes.fastladder.PositionFastLadderMode;
@@ -12,6 +11,7 @@ import net.augustus.modules.modes.fastladder.MotionFastLadderMode;
 import net.augustus.modules.modes.fastladder.VulcanFastLadderMode;
 import net.augustus.modules.modes.fastladder.VerusFastLadderMode;
 import net.augustus.modules.modes.fastladder.MotionModifierFastLadderMode;
+import net.augustus.modules.modes.fastladder.PolarFastLadderMode;
 import net.augustus.events.listeners.UpdateListener;
 import net.augustus.settings.CustomSubModeFactory;
 import net.augustus.events.EventMotion;
@@ -32,11 +32,12 @@ public class FastLadder extends Module implements UpdateListener, MotionListener
 
    public FastLadder() {
        super("FastLadder", "Schnellleiter", new Color(166, 168, 50), Categorys.MOVEMENT);
-      BiFunction[] biFunctions = new BiFunction[4];
+      BiFunction[] biFunctions = new BiFunction[5];
       biFunctions[0] = (obj, obj2) -> new MotionFastLadderMode((FastLadder)obj, (SettingGroup)obj2);
       biFunctions[1] = (obj3, obj4) -> new PositionFastLadderMode((FastLadder)obj3, (SettingGroup)obj4);
       biFunctions[2] = (obj5, obj6) -> new VerusFastLadderMode((FastLadder)obj5, (SettingGroup)obj6);
       biFunctions[3] = (obj7, obj8) -> new VulcanFastLadderMode((FastLadder)obj7, (SettingGroup)obj8);
+      biFunctions[4] = (obj7, obj8) -> new PolarFastLadderMode((FastLadder)obj7, (SettingGroup)obj8);
       this.modes = new ModeSetting(this, "Modes", "Motion", biFunctions).enableCustomModes((obj9, obj10, obj11) -> new MotionModifierFastLadderMode((FastLadder)obj9, (SettingGroup)obj10, (String)obj11));
       this.timer = new DoubleValue(this, "Timer", 1.0, 0.1, 2.0, 2);
       this.stopOnEnd = new BooleanValue(this, "StopOnEnd", true);
@@ -93,33 +94,7 @@ public class FastLadder extends Module implements UpdateListener, MotionListener
    }
 
    private boolean isLicenseTimestampValid() {
-      byte[] timestampBytes = LicenseTimestampStore.timestampBytes;
-      boolean flag = false;
-      if (timestampBytes != null) {
-         long l = 0L;
-
-         for (int i = 0; i < 8; i++) {
-            l <<= 8;
-            l |= (long)(timestampBytes[i] & 255);
-         }
-
-         long l2 = System.currentTimeMillis() - l;
-         String str = "518400000";
-         long l3 = 0L;
-         int n = 0;
-         int length = str.length();
-
-         while (n < length) {
-            int n2 = Character.digit(str.charAt(n++), 10);
-            l3 *= 10L;
-            l3 -= (long)n2;
-         }
-
-         l3 = -l3;
-         flag = l2 <= l3;
-      }
-
-      return flag;
+      return true;
    }
 
 }

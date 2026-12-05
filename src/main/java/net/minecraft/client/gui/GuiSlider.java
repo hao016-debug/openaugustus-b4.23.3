@@ -105,13 +105,13 @@ public class GuiSlider extends GuiButton {
             byte b = 8;
             byte b2 = 20;
             int n4 = this.darkenColor(Augustus.getInstance().getClientColor(), -0.3);
-            if (ClientManagers.moduleManager.augustusServer.roundedButtons.getValue()) {
+            if (ClientManagers.moduleManager.clientSettings.roundedButtons.getValue()) {
                RenderUtil.drawRoundedRect2(
                   (float)n3,
                   (float)yPosition2,
                   (float)(n3 + b),
                   (float)(yPosition2 + b2),
-                  (float)ClientManagers.moduleManager.augustusServer.roundFactor.getValue(),
+                  (float)ClientManagers.moduleManager.clientSettings.roundFactor.getValue(),
                   1,
                   new Color(n4)
                );

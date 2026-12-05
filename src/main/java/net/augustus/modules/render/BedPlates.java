@@ -301,7 +301,7 @@ public class BedPlates extends Module implements RenderListener, RenderBlockList
             LinkedHashSet set4 = new LinkedHashSet();
 
             for (BlockPos pos3 : set2) {
-               for (EnumFacing facing : EnumFacing.values()) {
+               for (EnumFacing facing : EnumFacing.VALUES) {
                   if (facing != EnumFacing.DOWN || pos3.getY() > y) {
                      BlockPos pos4 = pos3.offset(facing);
                      if (set.add(pos4) && pos4.getY() >= y) {

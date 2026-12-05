@@ -163,11 +163,8 @@ public class SoundHandler implements ITickable, IResourceManagerReloadListener {
       this.registerAugustusSound(new ResourceLocation("augustus", "sounds/welcome_to_augustus.ogg"), "welcome_to_augustus");
       this.registerAugustusSound(new ResourceLocation("augustus", "sounds/buttonClick.ogg"), "buttonClick");
       this.registerAugustusSound(new ResourceLocation("augustus", "sounds/enable.ogg"), "enable");
-      this.registerAugustusSound(new ResourceLocation("augustus", "sounds/halloweenToggleSound.ogg"), "halloweenToggleSound");
-      this.registerAugustusSound(new ResourceLocation("augustus", "sounds/jumpscare.ogg"), "jumpscare");
       this.registerAugustusSound(new ResourceLocation("augustus", "sounds/disable.ogg"), "disable");
       this.registerAugustusSound(new ResourceLocation("augustus", "sounds/mlg/hitmarker.ogg"), "mlg/hitmarker");
-      this.registerAugustusSound(new ResourceLocation("augustus", "sounds/knockknock.ogg"), "knockknock");
       this.registerAugustusSound(new ResourceLocation("augustus", "sounds/levelup.ogg"), "levelup");
       this.registerAugustusSound(new ResourceLocation("augustus", "sounds/epsound.ogg"), "epsound");
    }

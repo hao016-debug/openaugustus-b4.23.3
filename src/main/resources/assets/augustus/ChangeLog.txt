@@ -1,3 +1,13 @@
+b4.23.6 Plus sync (05.12.2026):
+-improved MoreKB hit timing detection
+-fixed Scaffold partial-block starts and slab edge aiming
+-fixed MotionBlur on NVIDIA and AMD, including perspective switching
+-fixed Shadow offset, Tracers crashes and crosshair origin
+-added FastLadder Polar mode
+-fixed RawMouseInput device detection
+-fixed ArrayList FontSize lag
+-removed telemetry, IRC, quests, holiday audio and legacy server status code
+
 b4.23.3 (04.06.2026):
 -added KBDisplacement module
 -added GenerateNewRandomizationOnlyAfterAccountchange to ClientSpoofer

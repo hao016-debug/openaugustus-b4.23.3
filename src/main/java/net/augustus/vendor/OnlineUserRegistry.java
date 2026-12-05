@@ -38,19 +38,23 @@ public class OnlineUserRegistry {
    }
 
    public static String formatUserTag(String str, String str2, String str3, String str4, int n, String str5) {
+      String rankPrefix = str4 == null || str4.isEmpty() ? "" : "§7[" + str4 + "§7] ";
+      String levelSuffix = n < 0 ? "" : " §7[§e" + n + "§7]";
       switch (str) {
          case "Xanax":
-            return "§7[" + str4 + "§7] §c§l" + str3 + " §7[§e" + n + "§7]§r" + str5;
+            return rankPrefix + "§c§l" + str3 + levelSuffix + "§r" + str5;
          case "Xanax2":
-            return "§7[" + str4 + "§7] §c§l" + str2 + " §7[§e" + n + "§7]§r" + str5;
+            return rankPrefix + "§c§l" + str2 + levelSuffix + "§r" + str5;
          case "Centaurus":
-            return "§f[§9A§f-§6" + str4 + "§f] " + str3 + " §7[§e" + n + "§7]§r" + str5;
+            return (str4 == null || str4.isEmpty() ? "" : "§f[§9A§f-§6" + str4 + "§f] ") + str3 + levelSuffix + "§r" + str5;
          case "Centaurus2":
-            return "§6[§9" + str4 + "§6] §f" + str3 + " §7[§e" + n + "§7]§r" + str5;
+            return (str4 == null || str4.isEmpty() ? "" : "§6[§9" + str4 + "§6] ") + "§f" + str3 + levelSuffix + "§r" + str5;
          case "Skid":
-            return "§8[§aAugi-" + str4 + "§8] §r" + str2 + " §7[§e" + n + "§7]§r" + str5;
+            return (str4 == null || str4.isEmpty() ? "" : "§8[§aAugi-" + str4 + "§8] ") + "§r" + str2 + levelSuffix + "§r" + str5;
          case "Simple":
-            return str2 + " §6[§9" + str3 + "§6] §r§7[§r" + str4 + "§r§7] [§e" + n + "§7]" + str5;
+            String displayTag = str3 == null || str3.isEmpty() || str3.equals(str2) ? "" : " §6[§9" + str3 + "§6]";
+            String simpleRankTag = str4 == null || str4.isEmpty() ? "" : " §r§7[§r" + str4 + "§r§7]";
+            return str2 + displayTag + simpleRankTag + levelSuffix + str5;
          default:
             return str2;
       }
@@ -91,7 +95,7 @@ public class OnlineUserRegistry {
             String displayName2 = customName.displayName2;
             String str2 = instance.getUserRankColor() + instance.getUserRank();
             int userLevel = instance.getUserLevel();
-            if (!displayName2.isEmpty() && !str2.isEmpty()) {
+            if (displayName2 != null && !displayName2.isEmpty()) {
                return replaceUsernameOccurrences(str, username, displayName2, customName.nameFormatting.getSelectedValue(), str2, userLevel);
             } else {
                return str;

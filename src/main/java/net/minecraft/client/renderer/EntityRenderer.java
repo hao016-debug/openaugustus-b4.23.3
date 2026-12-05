@@ -2378,7 +2378,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       }
    }
 
-   private void loadShader(ResourceLocation location) {
+   public void loadShader(ResourceLocation location) {
       if (OpenGlHelper.isFramebufferEnabled()) {
          try {
             this.theShaderGroup = new ShaderGroup(this.mc.getTextureManager(), this.resourceManager, this.mc.getFramebuffer(), location);

@@ -8,7 +8,7 @@ public class ClientTabContainerScreen extends TabbedMenuScreen {
 
    @Override
    public boolean shouldHideTab(ClientMenuTab clientMenuTab) {
-      return clientMenuTab instanceof IrcMenuTab && !Augustus.getInstance().getModuleManager().ircChat.isToggled() ? false : super.shouldHideTab(clientMenuTab);
+      return super.shouldHideTab(clientMenuTab);
    }
 
    public ClientTabContainerScreen(GuiScreen screen, int n) {

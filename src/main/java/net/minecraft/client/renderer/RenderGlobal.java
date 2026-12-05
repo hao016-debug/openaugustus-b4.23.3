@@ -23,6 +23,7 @@ import java.util.Set;
 import net.augustus.modules.Module;
 import net.augustus.modules.render.ItemESP;
 import net.augustus.ClientManagers;
+import net.augustus.render.optimization.RenderOptimizationState;
 import net.augustus.events.listeners.RenderEntitiesListener;
 import net.optifine.SmartAnimations;
 import net.augustus.settings.options.EspRenderModeOption;
@@ -1014,6 +1015,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
 
    private Set getVisibleFacings(BlockPos pos) {
       VisGraph visGraph = new VisGraph();
+      visGraph.setLimitScan(RenderOptimizationState.isVisGraphLimitEnabled());
       BlockPos pos2 = new BlockPos(pos.getX() >> 4 << 4, pos.getY() >> 4 << 4, pos.getZ() >> 4 << 4);
       Chunk chunkFromBlockCoords = this.theWorld.getChunkFromBlockCoords(pos2);
 

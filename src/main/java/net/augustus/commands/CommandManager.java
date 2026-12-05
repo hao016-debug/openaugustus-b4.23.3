@@ -18,15 +18,11 @@ import net.augustus.commands.impl.GcCommand;
 import net.augustus.commands.impl.HClipCommand;
 import net.augustus.commands.impl.HelpCommand;
 import net.augustus.commands.impl.IgnCommand;
-import net.augustus.commands.impl.IrcCommand;
 import net.augustus.commands.impl.KillMessageCommand;
 import net.augustus.commands.impl.MotionModifierCommand;
-import net.augustus.commands.impl.MsgCommand;
 import net.augustus.commands.impl.PanicCommand;
 import net.augustus.commands.impl.PathFinderCommand;
-import net.augustus.commands.impl.ReplyCommand;
 import net.augustus.commands.impl.ResetBindsCommand;
-import net.augustus.commands.impl.ServerIrcCommand;
 import net.augustus.commands.impl.SpammerCommand;
 import net.augustus.commands.impl.ToggleCommand;
 import net.augustus.commands.impl.VClipCommand;
@@ -41,9 +37,6 @@ public class CommandManager implements ChatListener {
    public final AlertCommand alertCommand;
    private List commands;
    public final AquaCommand aquaCommand;
-   public final MsgCommand msgCommand;
-   public final ReplyCommand replyCommand;
-   public final IrcCommand ircCommand;
 
    public CommandManager() {
        super();
@@ -69,11 +62,7 @@ public class CommandManager implements ChatListener {
       this.commands.add(new AutoRegisterCommand());
       this.commands.add(new GcCommand());
       this.commands.add(this.aquaCommand = new AquaCommand());
-      this.commands.add(this.ircCommand = new IrcCommand());
-      this.commands.add(this.msgCommand = new MsgCommand());
-      this.commands.add(this.replyCommand = new ReplyCommand());
       this.commands.add(new CrashCommand());
-      this.commands.add(new ServerIrcCommand());
       this.commands.add(new DeathMessageCommand());
       this.commands.add(this.alertCommand = new AlertCommand());
       this.commands.add(new PanicCommand());
@@ -97,7 +86,7 @@ public class CommandManager implements ChatListener {
          }
       }
 
-      if (message.startsWith(Augustus.getInstance().getModuleManager().augustusServer.commandPrefixes.getSelectedValue()) && message.length() > 1) {
+      if (message.startsWith(Augustus.getInstance().getModuleManager().clientSettings.commandPrefixes.getSelectedValue()) && message.length() > 1) {
          event.cancel();
       }
    }

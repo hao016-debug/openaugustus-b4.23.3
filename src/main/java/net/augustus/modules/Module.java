@@ -5,7 +5,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.function.Consumer;
-import net.augustus.modules.misc.AugustusServer;
+import net.augustus.modules.misc.ClientSettings;
 import net.augustus.modules.misc.RotationRecorder;
 import net.augustus.modules.misc.RotationRenderer;
 import net.augustus.modules.render.ClickGui;
@@ -287,9 +287,9 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
       if (this.isToggled()) {
          this.mT.setValue(Boolean.valueOf(false));
          if (mc.theWorld != null
-            && Augustus.getInstance().getModuleManager().augustusServer.moduleToggleSound.getValue()
+            && Augustus.getInstance().getModuleManager().clientSettings.moduleToggleSound.getValue()
             && this.isToggleSoundEnabled()) {
-            PacketThreadUtil.runOnMainThread(() -> AugustusServer.playModuleDisableSound());
+            PacketThreadUtil.runOnMainThread(() -> ClientSettings.playModuleDisableSound());
          }
 
          this.onDisable();
@@ -297,9 +297,9 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
       } else {
          this.mT.setValue(Boolean.valueOf(true));
          if (mc.theWorld != null
-            && Augustus.getInstance().getModuleManager().augustusServer.moduleToggleSound.getValue()
+            && Augustus.getInstance().getModuleManager().clientSettings.moduleToggleSound.getValue()
             && this.isToggleSoundEnabled()) {
-            PacketThreadUtil.runOnMainThread(() -> AugustusServer.playModuleEnableSound());
+            PacketThreadUtil.runOnMainThread(() -> ClientSettings.playModuleEnableSound());
          }
 
          this.onEnable();

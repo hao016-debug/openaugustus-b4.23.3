@@ -64,7 +64,7 @@ import net.augustus.modules.legit.ThrowRod;
 import net.augustus.modules.misc.AntiAFK;
 import net.augustus.modules.misc.AntiAchievement;
 import net.augustus.modules.misc.AquaMessenger;
-import net.augustus.modules.misc.AugustusServer;
+import net.augustus.modules.misc.ClientSettings;
 import net.augustus.modules.misc.AutoDisable;
 import net.augustus.modules.misc.AutoLeave;
 import net.augustus.modules.misc.AutoPlay;
@@ -83,8 +83,6 @@ import net.augustus.modules.misc.FakeGamemode;
 import net.augustus.modules.misc.Fixes;
 import net.augustus.modules.misc.FlagDetector;
 import net.augustus.modules.misc.FlyDebug;
-import net.augustus.modules.misc.IRC;
-import net.augustus.modules.misc.IRCChat;
 import net.augustus.modules.misc.MidClick;
 import net.augustus.modules.misc.MurdererFinder;
 import net.augustus.modules.misc.NoDiscordRPC;
@@ -237,6 +235,7 @@ import net.augustus.modules.render.Pathfinder;
 import net.augustus.modules.render.PotionHUD;
 import net.augustus.modules.render.Projectiles;
 import net.augustus.modules.render.Protector;
+import net.augustus.modules.render.RenderOptimization;
 import net.augustus.modules.render.Scoreboard;
 import net.augustus.modules.render.ServerPinger;
 import net.augustus.modules.render.Shadow;
@@ -387,6 +386,7 @@ public class ModuleManager {
    public final SwingAnimation swingAnimation;
    public final ModelRenderer modelRenderer;
    public final ChunkAnimator chunkAnimator;
+   public final RenderOptimization renderOptimization;
    public final ServerPinger serverPinger;
    public final Cosmetics cosmetics;
    public final MiniMap miniMap;
@@ -491,14 +491,12 @@ public class ModuleManager {
    public final FakeGamemode fakeGamemode;
    public final MurdererFinder murdererFinder;
    public final RotationHandler rotationHandler;
-   public final AugustusServer augustusServer;
-   public final IRC irc;
+   public final ClientSettings clientSettings;
    public final RotationRecorder rotationRecorder;
    public final CombatRotationTracker combatRotationTracker;
    public final RotationRenderer rotationRenderer;
    public final RawMouseInput rawMouseInput;
    public final AquaMessenger aquaMessenger;
-   public final IRCChat ircChat;
    public final BeverageNotify beverageNotify;
    public final EnderPearlNotify enderPearlNotify;
    public final ProtocolVersion protocolVersion;
@@ -644,6 +642,7 @@ public class ModuleManager {
       this.swingAnimation = new SwingAnimation();
       this.modelRenderer = new ModelRenderer();
       this.chunkAnimator = new ChunkAnimator();
+      this.renderOptimization = new RenderOptimization();
       this.serverPinger = new ServerPinger();
       this.cosmetics = new Cosmetics();
       this.miniMap = new MiniMap();
@@ -748,14 +747,12 @@ public class ModuleManager {
       this.fakeGamemode = new FakeGamemode();
       this.murdererFinder = new MurdererFinder();
       this.rotationHandler = new RotationHandler();
-      this.augustusServer = new AugustusServer();
-      this.irc = new IRC();
+      this.clientSettings = new ClientSettings();
       this.rotationRecorder = new RotationRecorder();
       this.combatRotationTracker = new CombatRotationTracker();
       this.rotationRenderer = new RotationRenderer();
       this.rawMouseInput = new RawMouseInput();
       this.aquaMessenger = new AquaMessenger();
-      this.ircChat = new IRCChat();
       this.beverageNotify = new BeverageNotify();
       this.enderPearlNotify = new EnderPearlNotify();
       this.protocolVersion = new ProtocolVersion();
@@ -788,7 +785,7 @@ public class ModuleManager {
                list.add(name);
             } else {
                System.err.println("DoubledNamedModule! ModuleName: " + module.getName2() + "; SettingName: " + name);
-               System.exit(0);
+               continue;
             }
          }
       }

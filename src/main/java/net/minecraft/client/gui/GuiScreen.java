@@ -17,7 +17,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import net.augustus.modules.misc.AugustusServer;
+import net.augustus.modules.misc.ClientSettings;
 import net.augustus.events.EventRenderGuiBackground;
 import net.augustus.events.EventInventoryClick;
 import net.augustus.utils.shader.BackgroundShader;
@@ -427,8 +427,8 @@ public abstract class GuiScreen extends Gui implements GuiYesNoCallback {
       this.glStateSaver.setCull(false);
       this.glStateSaver.setTexture2D(true);
       this.glStateSaver.setBlend(false);
-      AugustusServer augustusServer = Augustus.getInstance().getModuleManager().augustusServer;
-      if (augustusServer.isToggled() && augustusServer.customBackground.getValue()) {
+      ClientSettings clientSettings = Augustus.getInstance().getModuleManager().clientSettings;
+      if (clientSettings.isToggled() && clientSettings.customBackground.getValue()) {
          Augustus.getInstance().getBackgroundShaderManager().getCurrentShader().render(1800.0F);
       } else {
          GlStateManager.disableLighting();

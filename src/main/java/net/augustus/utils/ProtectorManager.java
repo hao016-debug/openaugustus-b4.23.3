@@ -37,8 +37,6 @@ public class ProtectorManager implements MC {
       this.esoundSkin = new ResourceLocation("augustus", "protector/esound.png");
       String str = "assets/augustus/protector/names.txt";
       InputStream resourceAsStream = ProtectorManager.class.getClassLoader().getResourceAsStream(str);
-      Augustus.getInstance().getClass();
-      LicenseTimestampStore.timestampBytes = this.readTimestampHeader(ProtectorManager.class.getClassLoader().getResourceAsStream("assets/augustus/pictures/logo_64x64.png"));
       if (resourceAsStream == null) {
          throw new IllegalArgumentException("The embedded resource '" + str + "' cannot be found in client");
       } else {
@@ -59,21 +57,6 @@ public class ProtectorManager implements MC {
       }
    }
 
-   public byte[] readTimestampHeader(InputStream in) {
-      if (in == null) {
-         return Augustus.longToBytes(System.currentTimeMillis(), 0L);
-      }
-      byte[] bytes = new byte[8];
-
-      try {
-         in.read(bytes);
-         in.close();
-         return bytes;
-      } catch (IOException e) {
-         return null;
-      }
-   }
-
    public String getProtectedName(String str) {
       if (!TextFormatUtil.isCleanPlayerName(str)) {
          return str;
@@ -81,11 +64,9 @@ public class ProtectorManager implements MC {
          return (String)this.nameMappings.get(str);
       } else {
          this.trackedNames.add(str);
-         IrcPlayerTagFormatter.PLAYER_NAME_TRIE.insert(str);
 
          while (this.trackedNames.size() >= 251) {
             String str2 = (String)this.trackedNames.get(0);
-            IrcPlayerTagFormatter.PLAYER_NAME_TRIE.remove(str2);
             this.trackedNames.remove(0);
             this.nameMappings.remove(str2);
          }

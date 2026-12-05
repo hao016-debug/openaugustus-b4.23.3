@@ -13,7 +13,7 @@ float gaussian(float x, float sigma) {
 }
 
 void main() {
-    float radius = 1.75 * sigma;
+    float radius = floor(1.75 * sigma);
     vec2 step = texelSize * direction;
 
     vec3 color = vec3(0.0);

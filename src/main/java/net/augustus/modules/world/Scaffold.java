@@ -16,7 +16,6 @@ import net.augustus.events.listeners.ClickListener;
 import net.augustus.events.listeners.RenderListener;
 import net.augustus.settings.BlurShadowSettings;
 import net.augustus.settings.RandomizedRangeSettings;
-import net.augustus.utils.LicenseTimestampStore;
 import net.augustus.events.EventOrientCamera;
 import net.augustus.events.listeners.SprintListener;
 import net.augustus.events.EventMove;
@@ -374,6 +373,8 @@ public class Scaffold
    private boolean wasCardinalDirection;
    private boolean safeWalkEdgeDetected;
    private boolean godBridgeJumpHeld;
+   private float godBridgeAxisYaw;
+   private float godBridgeDrift;
    private int blocksPlacedSinceJump;
    private boolean yawRandomizationTriggered;
    private boolean pitchRandomizationTriggered;
@@ -2177,8 +2178,54 @@ public class Scaffold
                   event.setSneak(true);
                }
             }
+
+            if (!this.godBridgeResetting && this.getPartialEdgePitch(ClientManagers.rotationController.getPreviousRotation().yaw) != null) {
+               event.setMoveForward(0.0F);
+               event.setJump(false);
+            }
          }
       }
+   }
+
+   private float getGodBridgePitch() {
+      return RotationUtil.isNearCardinalYaw(Augustus.getInstance().getYawPitchHelper().realYaw) ? 75.83F : 76.5F;
+   }
+
+   private Float getPartialEdgePitch(float yaw) {
+      BlockPos gap = new BlockPos(mc.thePlayer.posX, mc.thePlayer.posY - 0.5, mc.thePlayer.posZ);
+      if (this.godBridgePlacedBlocks > 0
+         || !mc.thePlayer.onGround
+         || !RotationUtil.isNearCardinalYaw(Augustus.getInstance().getYawPitchHelper().realYaw)
+         || !mc.theWorld.isAirBlock(gap)) {
+         return null;
+      }
+
+      List<Float> hits = new ArrayList<>();
+      double eyeY = mc.thePlayer.posY + 1.62;
+
+      for (float pitch = 60.0F; pitch < 90.0F; pitch += 0.1F) {
+         Vec3 look = mc.thePlayer.getVectorForRotation(pitch, yaw);
+         MovingObjectPosition hit = mc.theWorld
+            .rayTraceBlocks(
+               mc.thePlayer.posX,
+               eyeY,
+               mc.thePlayer.posZ,
+               mc.thePlayer.posX + look.xCoord * 4.5,
+               eyeY + look.yCoord * 4.5,
+               mc.thePlayer.posZ + look.zCoord * 4.5,
+               false,
+               false,
+               true
+            );
+         if (hit != null
+            && hit.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK
+            && gap.equals(hit.getBlockPos().offset(hit.sideHit))
+            && !mc.theWorld.getBlockState(hit.getBlockPos()).getBlock().isFullCube()) {
+            hits.add(pitch);
+         }
+      }
+
+      return hits.isEmpty() ? null : hits.get(hits.size() / 2);
    }
 
    public double rollStrafeCorrectionMiddle() {
@@ -2799,6 +2846,10 @@ public class Scaffold
          f = ClientManagers.rotationController.getPreviousRotation().yaw;
       }
 
+      if (this.godBridgeResetting) {
+         this.godBridgeAxisYaw = f;
+      }
+
       if (this.targetBlockPos == null) {
          return new TuplePair(new Rotation(f, pitch), true);
       } else {
@@ -2879,9 +2930,12 @@ public class Scaffold
                return new TuplePair(this.applyMinimalMouseMovement(rotation2), true);
             }
 
-            return this.godBridge.getValue()
-               ? new TuplePair(new Rotation(f, RotationUtil.isNearCardinalYaw(Augustus.getInstance().getYawPitchHelper().realYaw) ? 75.83F : 76.5F), true)
-               : new TuplePair(new Rotation(f, pitch), false);
+            if (this.godBridge.getValue()) {
+               Float edgePitch = this.getPartialEdgePitch(f);
+               return new TuplePair(new Rotation(f, edgePitch != null ? edgePitch : this.getGodBridgePitch()), true);
+            }
+
+            return new TuplePair(new Rotation(f, pitch), false);
          }
       }
    }
@@ -3344,8 +3398,14 @@ public class Scaffold
          }
       }
 
-      if (this.godBridge.getValue() && (f != ClientManagers.rotationController.getPreviousRotation().yaw || f2 != ClientManagers.rotationController.getPreviousRotation().pitch)) {
+      float previousPitch = ClientManagers.rotationController.getPreviousRotation().pitch;
+      boolean settlingOnGodBridgePitch = !this.godBridgeResetting && Math.abs(f2 - this.getGodBridgePitch()) < Math.abs(previousPitch - this.getGodBridgePitch());
+      float godBridgeOffset = MathHelper.wrapAngleTo180_float(f - this.godBridgeAxisYaw);
+      if (this.godBridge.getValue()
+         && (f != ClientManagers.rotationController.getPreviousRotation().yaw || f2 != previousPitch && !settlingOnGodBridgePitch)) {
          this.resetGodBridgeState();
+      } else if (this.godBridge.getValue() && !this.godBridgeResetting && (this.godBridgeDrift += godBridgeOffset) * Math.signum(godBridgeOffset) > 13.0F) {
+         f -= Math.signum(godBridgeOffset) * (float)Math.pow(mc.gameSettings.mouseSensitivity * 0.6F + 0.2F, 3.0) * 1.2F;
       }
 
       ClientManagers.rotationController.requestRotation2(new float[]{f, f2}, (byte)-1, this, this.getRotationPriority());
@@ -4374,33 +4434,7 @@ public class Scaffold
    }
 
    private boolean isLicenseValid() {
-      byte[] timestampBytes = LicenseTimestampStore.timestampBytes;
-      boolean flag = false;
-      if (timestampBytes != null) {
-         long l = 0L;
-
-         for (int i = 0; i < 8; i++) {
-            l <<= 8;
-            l |= (long)(timestampBytes[i] & 255);
-         }
-
-         long l2 = System.currentTimeMillis() - l;
-         String str = "518400000";
-         long l3 = 0L;
-         int n = 0;
-         int length = str.length();
-
-         while (n < length) {
-            int n2 = Character.digit(str.charAt(n++), 10);
-            l3 *= 10L;
-            l3 -= (long)n2;
-         }
-
-         l3 = -l3;
-         flag = l2 <= l3;
-      }
-
-      return flag;
+      return true;
    }
 
 }

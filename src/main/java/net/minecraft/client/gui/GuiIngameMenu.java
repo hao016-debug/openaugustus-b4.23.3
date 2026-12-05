@@ -12,7 +12,6 @@ import net.augustus.ui.menu.ClientTabContainerScreen;
 import net.augustus.ui.menu.AbstractMainMenuScreen;
 import net.augustus.render.RenderUtil;
 import net.augustus.Augustus;
-import net.augustus.quests.QuestLevelCalculator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.achievement.GuiAchievements;
 import net.minecraft.client.gui.achievement.GuiStats;
@@ -37,7 +36,6 @@ public class GuiIngameMenu extends GuiScreen implements ServerListHost {
             }
          }
 
-         this.drawQuestProgressBar();
       }
 
       drawCenteredString(this.fontRendererObj, I18n.format("menu.game", new Object[0]), this.width / 2, 40, 16777215);
@@ -151,25 +149,6 @@ public class GuiIngameMenu extends GuiScreen implements ServerListHost {
       } else {
          this.mc.displayGuiScreen(new GuiMultiplayer(new GuiMainMenu()));
       }
-   }
-
-   private void drawQuestProgressBar() {
-      int n = this.width / 2;
-      int experienceForLevel = QuestLevelCalculator.getExperienceForLevel(Augustus.getInstance().getUserLevel());
-      int userExperience = Augustus.getInstance().getUserExperience();
-      int n2 = n - 100;
-      int n3 = n + 100;
-      RenderUtil.drawRect3(n2, 15, n3, 28, new Color(0, 0, 0, 150).getRGB());
-      RenderUtil.drawRect(
-         (double)n2,
-         15.0,
-         (double)n2 + (double)(n3 - n2) * ((double)userExperience / (double)experienceForLevel),
-         28.0,
-         Augustus.getInstance().getClientColor()
-      );
-      String str = userExperience + "/" + experienceForLevel + " ep, lv " + Augustus.getInstance().getUserLevel();
-      int stringWidth = this.fontRendererObj.getStringWidth(str);
-      this.fontRendererObj.drawString(str, n - stringWidth / 2, 18, Color.WHITE.getRGB());
    }
 
    @Override

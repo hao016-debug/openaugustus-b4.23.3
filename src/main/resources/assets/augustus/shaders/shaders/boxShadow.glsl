@@ -14,7 +14,7 @@ void main() {
     float totalWeight = 0.0;
 
     // Box filter - alpha-gewichtete Farb-Akkumulation
-    for (float i = -radius; i <= radius; i += 1.0) {
+    for (float i = -floor(radius); i <= floor(radius); i += 1.0) {
         vec4 smpl = texture2D(texture, uv + direction * i * texelSize);
         float weight = smpl.a;  // Gewicht = Alpha
         color += smpl.rgb * weight;  // Farbe mit Alpha gewichtet
@@ -23,7 +23,7 @@ void main() {
     }
 
     // Durchschnitt berechnen
-    float count = radius * 2.0 + 1.0;
+    float count = floor(radius) * 2.0 + 1.0;
     totalAlpha /= count;
 
     // Farbe durch Gewichtungs-Summe teilen (nur wo Alpha war)

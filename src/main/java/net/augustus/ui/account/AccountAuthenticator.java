@@ -369,7 +369,7 @@ public class AccountAuthenticator implements MC {
    }
 
    public static void playSuccessSound() {
-      switch (Augustus.getInstance().getModuleManager().augustusServer.mode.getSelectedValue()) {
+      switch (Augustus.getInstance().getModuleManager().clientSettings.mode.getSelectedValue()) {
          case "Vanilla":
             mc.getSoundHandler().playSound(PositionedSoundRecord.create(ClientSounds.GUI_TEXTURE, 1.0F));
             break;
@@ -393,7 +393,7 @@ public class AccountAuthenticator implements MC {
    }
 
    public static void playFailureSound() {
-      switch (Augustus.getInstance().getModuleManager().augustusServer.mode.getSelectedValue()) {
+      switch (Augustus.getInstance().getModuleManager().clientSettings.mode.getSelectedValue()) {
          case "Vanilla":
             mc.getSoundHandler().playSound(PositionedSoundRecord.create(ClientSounds.GUI_TEXTURE, 1.0F));
             break;

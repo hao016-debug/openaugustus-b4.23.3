@@ -43,7 +43,7 @@ public class ConfigFormatV2 implements ModuleConfigCodec {
             if (configProperty.getName().equals("M_T")) {
                return ((Module)featureBase).isLoadFromConfig();
             } else {
-               return Augustus.getInstance().getModuleManager().augustusServer.loadKeysFromConfigs.getValue() && configProperty.getName().equals("M_K")
+               return Augustus.getInstance().getModuleManager().clientSettings.loadKeysFromConfigs.getValue() && configProperty.getName().equals("M_K")
                   ? ((Module)featureBase).isLoadFromConfig()
                   : false;
             }

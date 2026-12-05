@@ -28,7 +28,7 @@ public class MultiplayerProtocolMenu {
    }
 
    private static void cycleBansDisplayMode(StringValue booleansSetting) {
-      switch (Augustus.getInstance().getModuleManager().augustusServer.banStatistics.getSelectedValue()) {
+      switch (Augustus.getInstance().getModuleManager().clientSettings.banStatistics.getSelectedValue()) {
          case "Icon":
             booleansSetting.setSelectedValue("Left");
             break;
@@ -59,9 +59,9 @@ public class MultiplayerProtocolMenu {
          }
       };
       quickMenuBuilder.addAction("Copy IGN", runnable2);
-      BooleanValue fastServerPining1 = Augustus.getInstance().getModuleManager().augustusServer.fastServerPining1;
+      BooleanValue fastServerPining1 = Augustus.getInstance().getModuleManager().clientSettings.fastServerPining1;
       quickMenuBuilder.addBooleanSetting("Fast Server Ping", fastServerPining1);
-      StringValue banStatistics = Augustus.getInstance().getModuleManager().augustusServer.banStatistics;
+      StringValue banStatistics = Augustus.getInstance().getModuleManager().clientSettings.banStatistics;
       quickMenuBuilder.addDynamicAction(() -> formatBansDisplayLabel(banStatistics), () -> cycleBansDisplayMode(banStatistics));
       quickMenuBuilder.addSpacer();
       quickMenuBuilder.addHeader("Protocol Hack");
