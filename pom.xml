@@ -32,7 +32,6 @@
             <scope>system</scope>
             <systemPath>${project.basedir}/libs/augustus-runtime-deps.jar</systemPath>
         </dependency>
-
         <!-- Compile-time annotations & Minecraft standard libraries already cached locally -->
         <dependency>
             <groupId>com.google.code.findbugs</groupId>
@@ -81,6 +80,9 @@
                     <meminitial>1024m</meminitial>
                     <maxmem>6144m</maxmem>
                     <showWarnings>false</showWarnings>
+                    <excludes>
+                        <exclude>net/raphimc/vialegacy/**</exclude>
+                    </excludes>
                     <compilerArgs>
                         <arg>-Xmaxerrs</arg>
                         <arg>5000</arg>

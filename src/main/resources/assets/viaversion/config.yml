@@ -123,6 +123,8 @@ register-userconnections-on-join: true
 piston-animation-patch: false
 # Experimental - Should we fix shift quick move action for 1.12 clients (causes shift + double click not to work when moving items) (only works on 1.8-1.11.2 bukkit based servers)
 quick-move-action-fix: false
+# Should we fix the client-randomized reddust color for 1.13+ clients? This will result in an extra packet per count, so enabling this may spam clients.
+multi-reddust-color-fix: false
 # Should we use prefix for team color on 1.13 and above clients?
 team-colour-fix: true
 # 1.13 introduced new auto complete which can trigger "Kicked for spamming" for servers older than 1.13, the following option will disable it completely.
@@ -192,7 +194,11 @@ enforce-secure-chat: false
 # Handles items with invalid count values (higher than max stack size) on 1.20.3 servers.
 handle-invalid-item-count: false
 #
-# Hides scoreboard numbers for 1.20.3+ clients on older server versions.
+# Backs up the original data of nested items (e.g. in shulker boxes or bundles) for 1.20.5+ clients on 1.20.4 and older servers.
+# This keeps their data intact when taken out individually in creative mode, but greatly increases the size of deeply nested items.
+backup-nested-items: false
+#
+# Hides sidebar scoreboard numbers for 1.20.3+ clients on older server versions.
 hide-scoreboard-numbers: false
 #
 # Fixes 1.21+ clients on 1.20.5 servers placing water/lava buckets at the wrong location when moving fast, NOTE: This may cause issues with anti-cheat plugins.
@@ -200,6 +206,13 @@ fix-1_21-placement-rotation: true
 #
 # If enabled, cancel swing packets sent while having an inventory opened on 1.15.2 and below servers. This can cause false positives with anti-cheat plugins.
 cancel-swing-in-inventory: true
+#
+# If enabled, 1.20.5+ clients on 1.20.4 or older servers can't jump with negative jump boost levels (the effect icon is hidden while active)
+emulate-negative-jump-boost: true
+#
+# If enabled, item data sent by 1.20.5-1.21.4 clients when clicking in inventories is dropped without being read, making the server always resync the inventory instead, working around protocol exploits.
+# Even with this option enabled, it's recommended to instead block the full range of clients instead.
+ignore-1_20_5-1_21_4-click-items: true
 #
 #----------------------------------------------------------#
 #             1.9+ CLIENTS ON 1.8 SERVERS OPTIONS          #

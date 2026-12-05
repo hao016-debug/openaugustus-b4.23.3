@@ -42,14 +42,20 @@ public final class ViaLegacyGameProfileFetcher extends GameProfileFetcher {
          int n = 0;
 
          for (Entry entry : profile2.getProperties().entries()) {
+            com.mojang.authlib.properties.Property property =
+               (com.mojang.authlib.properties.Property)entry.getValue();
             propertys[n++] = new Property(
-               ((com.mojang.authlib.properties.Property)entry.getValue()).getName(),
-               ((com.mojang.authlib.properties.Property)entry.getValue()).getValue(),
-               ((com.mojang.authlib.properties.Property)entry.getValue()).getSignature()
+               property.getName(),
+               property.getValue(),
+               property.getSignature()
             );
          }
 
-         return new com.viaversion.viaversion.api.minecraft.GameProfile(profile2.getName(), profile2.getId(), propertys);
+         return new com.viaversion.viaversion.api.minecraft.GameProfile(
+            profile2.getName(),
+            profile2.getId(),
+            propertys
+         );
       }
    }
 
