@@ -42,6 +42,7 @@ import net.augustus.utils.TimeHelper;
 import net.minecraft.client.Minecraft;
 
 public class Augustus {
+   private static final String DISPLAY_NAME = "OpenAugustus Geist";
    public final boolean devMode;
    public final boolean betaMode;
    private static final Augustus INSTANCE = new Augustus();
@@ -204,6 +205,10 @@ public class Augustus {
 
    public String getName() {
       return "Augustus";
+   }
+
+   public String getDisplayName() {
+      return DISPLAY_NAME;
    }
 
    public String getVersion() {

@@ -120,7 +120,7 @@ public class KillMessage extends Module implements PacketListener, TickListener 
    private void sendKillMessage(String str) {
       switch (this.killMessageMode.getSelectedValue()) {
          case "Augustus":
-            mc.thePlayer.sendChatMessage(str + " killed by " + Augustus.getInstance().getName() + "! Learn to cheat Autoclicker User");
+            mc.thePlayer.sendChatMessage(str + " killed by " + Augustus.getInstance().getDisplayName() + "! Learn to cheat Autoclicker User");
             break;
          case "L":
             mc.thePlayer.sendChatMessage("L " + str);

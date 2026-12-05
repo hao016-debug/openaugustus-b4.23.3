@@ -1,6 +1,6 @@
-# OpenAugustus
+# OpenAugustus Geist
 
-Complete, compilable, semantically cleaned pure-Java (JDK 8) source reconstruction of **Augustus b4.23.3** (Minecraft 1.8.8/1.8.9 + OptiFine HD U M5 + ShadersMod + Baritone 1.2.19 + WDL 1.8.9 + JLayer 1.0.1 + TheAltening + ViaVersion 5.7.1 / ViaBackwards / ViaRewind / ViaAprilFools / ViaLegacy + ElectricLauncher).
+**OpenAugustus Geist** is a hardened and optimized JDK 8 source reconstruction based on **Augustus b4.23.3** (Minecraft 1.8.8/1.8.9 + OptiFine HD U M5 + ShadersMod + Baritone 1.2.19 + WDL 1.8.9 + JLayer 1.0.1 + TheAltening + ViaVersion 5.7.1 / ViaBackwards / ViaRewind / ViaAprilFools / ViaLegacy + ElectricLauncher).
 
 All runtime bytecode, JNIC native methods (`client_jnic.dll` and `launcher_jnic.dll`), embedded resources, runtime dependencies, post-auth client initializations, and obfuscated/decompiled source artifacts have been restored to clean, readable Java. After the 2026-11-28 security hardening pass, the project contains `4,633` source files with `0` obfuscated packages, classes, fields, methods, `$` inner-class files, or `varN`/`labelN` locals. The remote launcher, C2 session stack, packet/network implementation, telemetry/Webhook reporting, remote file access, remote file writing, and online-config transport have been physically removed rather than left disabled.
 
@@ -17,7 +17,7 @@ Join the Discord for future updates, discussion, and more deobfuscated clients: 
 
 ## Quick Start (Prebuilt Release)
 
-You do not need to build from source to run OpenAugustus — grab the prebuilt Prism Launcher package (`OpenAugustus-b4.23.3-Prism.zip`) from the **Releases** page:
+You do not need to build from source to run OpenAugustus Geist — grab the latest prebuilt offline package from the **Releases** page:
 
 1. Download the prebuilt `.zip` from **Releases**.
 2. Open **Prism Launcher** → click **Add Instance** → **Import** → select the `.zip` (or drag and drop it into Prism).

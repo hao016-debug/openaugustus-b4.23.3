@@ -5760,7 +5760,7 @@ public class Minecraft implements IThreadListener {
    private void createDisplay() throws LWJGLException {
       Display.setResizable(true);
       boolean isControlFlowFlag = isControlFlowFlag();
-      Display.setTitle(Augustus.getInstance().getName() + " " + Augustus.getInstance().getVersion());
+      Display.setTitle(Augustus.getInstance().getDisplayName() + " " + Augustus.getInstance().getVersion());
 
       try {
          Display.create(new PixelFormat().withDepthBits(24));

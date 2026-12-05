@@ -85,7 +85,7 @@ public class GuiIngameMenu extends GuiScreen implements ServerListHost {
          this.buttonList.add(new GuiButton(5, this.width / 2 - 100, this.height / 4 + 48 + b, 98, 20, I18n.format("gui.achievements", new Object[0])));
          this.buttonList.add(new GuiButton(6, this.width / 2 + 2, this.height / 4 + 48 + b, 98, 20, I18n.format("gui.stats", new Object[0])));
          button2.enabled = this.mc.isSingleplayer() && !this.mc.getIntegratedServer().getPublic();
-         this.buttonList.add(new GuiButton(1000, this.width / 2 - 100, this.height / 4 + 72 + b, 98, 20, Augustus.getInstance().getName()));
+         this.buttonList.add(new GuiButton(1000, this.width / 2 - 100, this.height / 4 + 72 + b, 98, 20, Augustus.getInstance().getDisplayName()));
          this.buttonList.add(new GuiButton(1001, this.width / 2 + 2, this.height / 4 + 72 + b, 98, 20, I18n.format("selectServer.direct", new Object[0])));
          WDLHooks.injectWDLButtons(this, this.buttonList);
       }

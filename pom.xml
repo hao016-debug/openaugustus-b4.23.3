@@ -8,7 +8,7 @@
     <artifactId>openaugustus</artifactId>
     <version>1.0.0</version>
     <packaging>jar</packaging>
-    <name>OpenAugustus (Reconstructed Source)</name>
+    <name>OpenAugustus Geist</name>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

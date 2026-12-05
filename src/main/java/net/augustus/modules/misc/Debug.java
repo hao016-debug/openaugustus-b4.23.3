@@ -1535,7 +1535,7 @@ public class Debug extends Module implements AttackEntityListener, PacketListene
 
    public void outputDebugMessage(String str) {
       if (this.serversideChat.getValue()) {
-         mc.thePlayer.sendChatMessage(Augustus.getInstance().getName() + ": " + str);
+         mc.thePlayer.sendChatMessage(Augustus.getInstance().getDisplayName() + ": " + str);
       } else {
          this.sendChatMessage2(str);
       }

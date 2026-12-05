@@ -161,7 +161,7 @@ public class GuiScreenOptionsSounds extends GuiScreen {
          this.soundsScreen = guiScreenOptionsSounds;
          this.volume = 1.0F;
          this.category = soundCategory;
-         this.categoryName = soundCategory == SoundCategory.AUGUSTUS ? "Augustus" : I18n.format("soundCategory." + soundCategory.getCategoryName(), new Object[0]);
+         this.categoryName = soundCategory == SoundCategory.AUGUSTUS ? "OpenAugustus Geist" : I18n.format("soundCategory." + soundCategory.getCategoryName(), new Object[0]);
          this.displayString = this.categoryName + ": " + guiScreenOptionsSounds.getSoundVolume(soundCategory);
          this.volume = GuiScreenOptionsSounds.accessGame_settings_4(guiScreenOptionsSounds).getSoundLevel(soundCategory);
       }

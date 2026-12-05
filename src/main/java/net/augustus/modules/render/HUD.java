@@ -91,8 +91,8 @@ public class HUD extends Module implements RenderListener {
          return !this.mode.getSelectedValue().equals("None");
       };
       this.hud = (BlurShadowSettings)blurShadowSettings2.withVisibility(condition13);
-      this.upperCaseClientName = Augustus.getInstance().getName().toUpperCase(Locale.ROOT);
-      this.lowerCaseClientName = Augustus.getInstance().getName().toLowerCase(Locale.ROOT);
+      this.upperCaseClientName = Augustus.getInstance().getDisplayName().toUpperCase(Locale.ROOT);
+      this.lowerCaseClientName = Augustus.getInstance().getDisplayName().toLowerCase(Locale.ROOT);
       this.augustusTexture = new ResourceLocation("augustus", "pictures/augustus.png");
       this.augustusTexture2 = new ResourceLocation("augustus", "pictures/amogus.png");
       this.augustusTexture3 = new ResourceLocation("augustus", "pictures/logo.png");
@@ -240,7 +240,7 @@ public class HUD extends Module implements RenderListener {
                StringBuilder sb = new StringBuilder();
                String str3;
                if (this.mode.getSelectedValue().equals("Basic")) {
-                  str3 = Augustus.getInstance().getName();
+                  str3 = Augustus.getInstance().getDisplayName();
                } else {
                   short s = 32427;
                   str3 = "Ausustus";
@@ -348,7 +348,7 @@ public class HUD extends Module implements RenderListener {
                } else if (this.casing.getSelectedValue().equals("LowerCase")) {
                   str6 = this.lowerCaseClientName;
                } else {
-                  str6 = Augustus.getInstance().getName();
+                  str6 = Augustus.getInstance().getDisplayName();
                }
 
                this.lastSimpleFontSize = n11;

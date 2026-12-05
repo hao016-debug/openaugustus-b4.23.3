@@ -25,7 +25,7 @@ public class InvisMode extends Module {
 
    @Override
    public void onDisable() {
-      Display.setTitle(Augustus.getInstance().getName() + " " + Augustus.getInstance().getVersion());
+      Display.setTitle(Augustus.getInstance().getDisplayName() + " " + Augustus.getInstance().getVersion());
       mc.setWindowIcon(false);
    }
 

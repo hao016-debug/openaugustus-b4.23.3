@@ -11,7 +11,7 @@ public class HelpCommand extends Command {
    }
 
    public void commandAction(String[] strings, String str) {
-      String str2 = "§6[§9" + Augustus.getInstance().getName() + "§6] ";
+      String str2 = "§6[§9" + Augustus.getInstance().getDisplayName() + "§6] ";
       mc.ingameGUI.getChatGUI().printChatMessage(new ChatComponentText("\n\n" + str2 + "§7Help commands:"));
 
       for (Command command2 : (Iterable<Command>)(Augustus.getInstance().getCommandManager().getCommands())) {

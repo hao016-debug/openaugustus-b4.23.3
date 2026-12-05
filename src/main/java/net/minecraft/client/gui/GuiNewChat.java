@@ -257,7 +257,7 @@ public class GuiNewChat extends Gui {
                if (chatLine != null) {
                   n7++;
                   if (ClientManagers.moduleManager.antiStrike.shouldHideChat()) {
-                     if (!chatLine.getChatComponent().getUnformattedText().startsWith("§6[§9" + Augustus.getInstance().getName() + "§6] ")) {
+                     if (!chatLine.getChatComponent().getUnformattedText().startsWith("§6[§9" + Augustus.getInstance().getDisplayName() + "§6] ")) {
                         n7--;
                         continue;
                      }
@@ -327,7 +327,7 @@ public class GuiNewChat extends Gui {
          if (chatLine != null) {
             n5++;
             if (ClientManagers.moduleManager.antiStrike.shouldHideChat()) {
-               if (!chatLine.getChatComponent().getUnformattedText().startsWith("§6[§9" + Augustus.getInstance().getName() + "§6] ")) {
+               if (!chatLine.getChatComponent().getUnformattedText().startsWith("§6[§9" + Augustus.getInstance().getDisplayName() + "§6] ")) {
                   n5--;
                   continue;
                }

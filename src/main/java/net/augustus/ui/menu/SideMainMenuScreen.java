@@ -29,7 +29,7 @@ public final class SideMainMenuScreen extends AbstractMainMenuScreen {
       n = this.addSidebarButton(n, singleplayerLabel2, guiButtonClickHandler);
       singleplayerLabel2 = this.multiplayerLabel;
       n = this.addSidebarButton(n, singleplayerLabel2, button2 -> this.onMultiplayerClick(button2));
-      singleplayerLabel2 = Augustus.getInstance().getName();
+      singleplayerLabel2 = Augustus.getInstance().getDisplayName();
       n = this.addSidebarButton(n, singleplayerLabel2, button3 -> this.onClientMenuClick(button3));
       singleplayerLabel2 = this.optionsLabel;
       GuiButtonClickHandler guiButtonClickHandler4 = button4 -> {
@@ -73,7 +73,7 @@ public final class SideMainMenuScreen extends AbstractMainMenuScreen {
       BlurShadowManager.enableNormalPassOnce();
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderSidebarBackdrop(shaderRenderPass));
       super.drawContent(n, n2, f);
-      this.drawCenteredScaledString(Augustus.getInstance().getName(), 26.0F + (float)this.getCenterX() / 3.0F, (float)this.getCenterY() / 3.0F - (float)this.mc.fontRendererObj.FONT_HEIGHT / 2.0F, 3.0F);
+      this.drawCenteredScaledString(Augustus.getInstance().getDisplayName(), 26.0F + (float)this.getCenterX() / 3.0F, (float)this.getCenterY() / 3.0F - (float)this.mc.fontRendererObj.FONT_HEIGHT / 2.0F, 3.0F);
       GL11.glPushMatrix();
       GL11.glTranslated(78.0, (double)(this.getCenterY() + this.mc.fontRendererObj.FONT_HEIGHT * 2), 0.0);
       GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);

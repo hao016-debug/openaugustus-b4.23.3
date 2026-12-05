@@ -27,7 +27,7 @@ public class SystemTrayNotifier {
                   UiIconResources.class.getClassLoader().getResourceAsStream("assets/augustus/pictures/logoWindows.png")
                )
             ),
-            "Augustus Message"
+            "OpenAugustus Geist Message"
          );
       } catch (IOException e) {
       }
@@ -35,7 +35,7 @@ public class SystemTrayNotifier {
       try {
          SystemTray systemTray = SystemTray.getSystemTray();
          trayIcon.setImageAutoSize(true);
-         trayIcon.setToolTip("Message from " + Augustus.getInstance().getName() + " hack client");
+         trayIcon.setToolTip("Message from " + Augustus.getInstance().getDisplayName());
          if (SystemTray.isSupported()) {
             systemTray.add(trayIcon);
          }

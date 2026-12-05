@@ -40,7 +40,7 @@ public class ChatUtil implements MC {
    }
 
    public static void sendChat3(String str) {
-      sendPrefixedChat(Augustus.getInstance().getName(), str);
+      sendPrefixedChat(Augustus.getInstance().getDisplayName(), str);
    }
 
    public static void sendChat(Object obj) {

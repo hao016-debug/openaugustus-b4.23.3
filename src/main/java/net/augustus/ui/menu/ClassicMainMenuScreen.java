@@ -62,7 +62,7 @@ public class ClassicMainMenuScreen extends AbstractMainMenuScreen {
       this.addButton(n12, n, (short)200, (byte)20, optionsLabel2, button4 -> this.onMultiplayerClick(button4));
       int n14 = this.getCenterX() - 100;
       n3 = n + 24;
-      optionsLabel2 = Augustus.getInstance().getName();
+      optionsLabel2 = Augustus.getInstance().getDisplayName();
       this.addButton(n14, n3, (short)200, (byte)20, optionsLabel2, button5 -> this.onClientMenuClick(button5));
    }
 
@@ -77,7 +77,7 @@ public class ClassicMainMenuScreen extends AbstractMainMenuScreen {
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderMenuBackdrop(shaderRenderPass));
       super.drawContent(n, n2, f);
       GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-      this.drawCenteredScaledString(Augustus.getInstance().getName(), (float)this.getCenterX() / 5.0F, (((float)this.getCenterY() / 2.0F - 24.0F) / 5.0F - 3.0F) / 2.0F + 3.0F, 5.0F);
+      this.drawCenteredScaledString(Augustus.getInstance().getDisplayName(), (float)this.getCenterX() / 5.0F, (((float)this.getCenterY() / 2.0F - 24.0F) / 5.0F - 3.0F) / 2.0F + 3.0F, 5.0F);
    }
 
    private void onOptionsClick(GuiButton button) {
