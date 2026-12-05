@@ -7,7 +7,6 @@ import net.augustus.ui.BungeeHackScreen;
 import net.augustus.ui.menu.QuickMenuBuilder;
 import net.augustus.ui.widgets.QuickActionsSidebar;
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
-import com.viaversion.vialoader.util.ProtocolVersionList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -67,7 +66,7 @@ public class MultiplayerProtocolMenu {
       quickMenuBuilder.addSpacer();
       quickMenuBuilder.addHeader("Protocol Hack");
       quickMenuBuilder.addSpacer();
-      quickMenuBuilder.addSelectableOptions(ProtocolVersionList.getProtocolsNewToOld(), () -> ViaAugustus.targetProtocolVersion, obj -> selectProtocolVersion((ProtocolVersion)obj), obj2 -> ((ProtocolVersion)obj2).getName(), obj3 -> ProtocolVersion.getClosest((String)obj3));
+      quickMenuBuilder.addSelectableOptions(ProtocolVersion.getReversedProtocols(), () -> ViaAugustus.targetProtocolVersion, obj -> selectProtocolVersion((ProtocolVersion)obj), obj2 -> ((ProtocolVersion)obj2).getName(), obj3 -> ProtocolVersion.getClosest((String)obj3));
       SIDEBAR = quickMenuBuilder.build();
    }
 

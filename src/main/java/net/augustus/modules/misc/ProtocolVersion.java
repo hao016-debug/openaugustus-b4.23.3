@@ -7,7 +7,6 @@ import net.augustus.viaversion.ViaAugustus;
 import net.augustus.settings.SettingChangeListener;
 import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.DoubleValue;
-import com.viaversion.vialoader.util.ProtocolVersionList;
 
 public class ProtocolVersion extends Module {
    public final DoubleValue protocolVersionVal;
@@ -32,7 +31,7 @@ public class ProtocolVersion extends Module {
 
    private void applySelectedProtocolVersion() {
 
-      for (com.viaversion.viaversion.api.protocol.version.ProtocolVersion protocolVersion : ProtocolVersionList.getProtocolsNewToOld()) {
+      for (com.viaversion.viaversion.api.protocol.version.ProtocolVersion protocolVersion : com.viaversion.viaversion.api.protocol.version.ProtocolVersion.getReversedProtocols()) {
          if ((double)protocolVersion.getVersion() == this.protocolVersionVal.getValue()) {
             ViaAugustus.targetProtocolVersion = protocolVersion;
             return;

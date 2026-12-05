@@ -1,19 +1,20 @@
 package net.augustus.viaversion;
 
 import net.augustus.viaversion.platform.ViaAugustusPlatform;
-import net.augustus.viaversion.platform.ViaAugustusInjector;
-import net.augustus.viaversion.platform.ViaAugustusPipeline;
 import net.augustus.viaversion.platform.ViaAugustusPlatformLoader;
+import com.viaversion.viaaprilfools.ViaAprilFoolsPlatformImpl;
+import com.viaversion.viabackwards.ViaBackwardsPlatformImpl;
 import com.viaversion.viabackwards.protocol.v1_17to1_16_4.Protocol1_17To1_16_4;
-import com.viaversion.vialoader.ViaLoader;
-import com.viaversion.vialoader.impl.platform.ViaAprilFoolsPlatformImpl;
-import com.viaversion.vialoader.impl.platform.ViaBackwardsPlatformImpl;
-import com.viaversion.vialoader.impl.platform.ViaLegacyPlatformImpl;
-import com.viaversion.vialoader.impl.platform.ViaRewindPlatformImpl;
+import com.viaversion.viarewind.ViaRewindPlatformImpl;
+import com.viaversion.viaversion.ViaManagerImpl;
 import com.viaversion.viaversion.api.Via;
 import com.viaversion.viaversion.api.connection.UserConnection;
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
+import com.viaversion.viaversion.commands.ViaCommandHandler;
+import com.viaversion.viaversion.platform.NoopInjector;
 import com.viaversion.viaversion.platform.ViaChannelInitializer;
+import com.viaversion.viaversion.platform.ViaDecodeHandler;
+import com.viaversion.viaversion.platform.ViaEncodeHandler;
 import com.viaversion.viaversion.protocols.v1_16_1to1_16_2.packet.ClientboundPackets1_16_2;
 import com.viaversion.viaversion.protocols.v1_16_1to1_16_2.packet.ServerboundPackets1_16_2;
 import com.viaversion.viaversion.protocols.v1_16_4to1_17.packet.ClientboundPackets1_17;
@@ -24,6 +25,10 @@ import io.netty.channel.ChannelPipeline;
 import io.netty.util.AttributeKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.play.client.C16PacketClientStatus;
+import net.raphimc.vialegacy.ViaLegacyPlatformImpl;
+import net.raphimc.vialegacy.api.LegacyProtocolVersion;
+import net.raphimc.vialegacy.netty.PreNettyLengthPrepender;
+import net.raphimc.vialegacy.netty.PreNettyLengthRemover;
 
 public final class ViaAugustus {
    public static final AttributeKey CONNECTION_ATTRIBUTE_KEY = AttributeKey.newInstance("viaprotocolhack-minecraft-connection");
@@ -31,7 +36,12 @@ public final class ViaAugustus {
 
    public static void injectChannelHandlers(Channel channel) {
       UserConnection userConnection = ViaChannelInitializer.createUserConnection(channel, true);
-      channel.pipeline().addBefore("packet_handler", "via-pipeline", new ViaAugustusPipeline(userConnection));
+      channel.pipeline().addBefore("decoder", "via-decoder", new ViaDecodeHandler(userConnection));
+      channel.pipeline().addBefore("encoder", "via-encoder", new ViaEncodeHandler(userConnection));
+      if (targetProtocolVersion.olderThanOrEqualTo(LegacyProtocolVersion.r1_6_4)) {
+         channel.pipeline().addBefore("splitter", "vialegacy-pre-netty-length-prepender", new PreNettyLengthPrepender(userConnection));
+         channel.pipeline().addBefore("prepender", "vialegacy-pre-netty-length-remover", new PreNettyLengthRemover(userConnection));
+      }
    }
 
    public static void sendOpenInventoryPacketIfLegacy() {
@@ -60,18 +70,12 @@ public final class ViaAugustus {
    }
 
    public static void initialize() {
-      ViaLoader.init(
-         new ViaAugustusPlatform(),
-         new ViaAugustusPlatformLoader(),
-         new ViaAugustusInjector(),
-         null,
-         new java.util.function.Supplier[]{
-            ViaBackwardsPlatformImpl::new,
-            ViaRewindPlatformImpl::new,
-            ViaAprilFoolsPlatformImpl::new,
-            ViaLegacyPlatformImpl::new
-         }
-      );
+      ViaManagerImpl.initAndLoad(new ViaAugustusPlatform(), new NoopInjector(), new ViaCommandHandler(false), new ViaAugustusPlatformLoader(), new Runnable[]{() -> {
+         new ViaBackwardsPlatformImpl();
+         new ViaRewindPlatformImpl();
+         new ViaAprilFoolsPlatformImpl();
+         new ViaLegacyPlatformImpl();
+      }});
       Protocol1_17To1_16_4 protocol = (Protocol1_17To1_16_4)Via.getManager().getProtocolManager().getProtocol(Protocol1_17To1_16_4.class);
       protocol.registerClientbound(ClientboundPackets1_17.PING, ClientboundPackets1_16_2.CONTAINER_ACK, packetWrapper -> {
       }, true);
