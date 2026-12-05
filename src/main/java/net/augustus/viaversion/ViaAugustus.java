@@ -9,12 +9,14 @@ import com.viaversion.viarewind.ViaRewindPlatformImpl;
 import com.viaversion.viaversion.ViaManagerImpl;
 import com.viaversion.viaversion.api.Via;
 import com.viaversion.viaversion.api.connection.UserConnection;
+import com.viaversion.viaversion.api.protocol.ProtocolManager;
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
 import com.viaversion.viaversion.commands.ViaCommandHandler;
 import com.viaversion.viaversion.platform.NoopInjector;
 import com.viaversion.viaversion.platform.ViaChannelInitializer;
 import com.viaversion.viaversion.platform.ViaDecodeHandler;
 import com.viaversion.viaversion.platform.ViaEncodeHandler;
+import com.viaversion.viaversion.protocol.ProtocolManagerImpl;
 import com.viaversion.viaversion.protocols.v1_16_1to1_16_2.packet.ClientboundPackets1_16_2;
 import com.viaversion.viaversion.protocols.v1_16_1to1_16_2.packet.ServerboundPackets1_16_2;
 import com.viaversion.viaversion.protocols.v1_16_4to1_17.packet.ClientboundPackets1_17;
@@ -76,6 +78,10 @@ public final class ViaAugustus {
          new ViaAprilFoolsPlatformImpl();
          new ViaLegacyPlatformImpl();
       }});
+      ProtocolManager protocolManager = Via.getManager().getProtocolManager();
+      protocolManager.setMaxProtocolPathSize(Integer.MAX_VALUE);
+      protocolManager.setMaxPathDeltaIncrease(-1);
+      ((ProtocolManagerImpl)protocolManager).refreshVersions();
       Protocol1_17To1_16_4 protocol = (Protocol1_17To1_16_4)Via.getManager().getProtocolManager().getProtocol(Protocol1_17To1_16_4.class);
       protocol.registerClientbound(ClientboundPackets1_17.PING, ClientboundPackets1_16_2.CONTAINER_ACK, packetWrapper -> {
       }, true);
