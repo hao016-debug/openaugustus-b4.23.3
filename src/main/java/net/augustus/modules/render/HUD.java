@@ -1,9 +1,16 @@
 package net.augustus.modules.render;
 
 import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.GregorianCalendar;
 import java.util.Locale;
+import javax.imageio.ImageIO;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.utils.render.ShaderRenderPass;
@@ -13,6 +20,7 @@ import net.augustus.settings.BlurShadowSettings;
 import net.augustus.font.CustomFontUtil;
 import net.augustus.render.RenderPassTask;
 import net.augustus.ClientManagers;
+import net.augustus.settings.ActionSetting;
 import net.augustus.settings.ColorSetting;
 import net.augustus.font.FontManager;
 import net.augustus.render.RenderUtil;
@@ -20,18 +28,25 @@ import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.Augustus;
 import net.augustus.ui.GuiIngameHook;
+import net.augustus.utils.file.ClientFileUtil;
+import net.augustus.utils.file.ClientPaths;
 import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.StringValue;
 import net.augustus.settings.DoubleValue;
 import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 
 public class HUD extends Module implements RenderListener {
+   private static final String CUSTOM_IMAGE_DIR = ClientPaths.CLIENT_DIR + File.separator + "pictures" + File.separator + "hud";
+   private static final int MAX_CUSTOM_IMAGE_SIZE = 2048;
+   private static final int CUSTOM_IMAGE_BASE_SIZE = 256;
    public final StringValue mode;
    public final StringValue side;
    public final StringValue casing;
@@ -52,12 +67,23 @@ public class HUD extends Module implements RenderListener {
    private final ResourceLocation augustusTexture2;
    private final ResourceLocation augustusTexture3;
    private final ResourceLocation augustusTexture4;
+   private final StringValue customImage;
+   private final BooleanValue stretchCustomImage;
+   private final ActionSetting openCustomImageFolder;
+   private final ActionSetting refreshCustomImages;
+   private ResourceLocation customImageLocation;
+   private int customImageWidth;
+   private int customImageHeight;
+   private long customImageLastModified;
    private int lastSimpleFontSize;
 
    public HUD() {
        super("HUD", "ÜberlagerungsElemente", new Color(75, 166, 91), Categorys.RENDER);
       this.mode = new StringValue(
-         this, "Mode", "Basic", new String[]{"None", "Basic", "Other", "Simple", "Ausustus", "Xave", "Augustus", "Amogus", "Logo", "Fanart"}
+         this,
+         "Mode",
+         "Basic",
+         new String[]{"None", "Basic", "Other", "Simple", "Ausustus", "Xave", "Augustus", "Amogus", "Logo", "Fanart", "Custom Image"}
       );
       this.side = (StringValue)new StringValue(this, "Side", "Left", new String[]{"Left", "Right"}).withVisibility(() -> this.isSideVisible());
       StringValue booleansSetting2 = new StringValue(this, "Casing", "Default", new String[]{"Default", "UpperCase", "LowerCase"});
@@ -91,6 +117,17 @@ public class HUD extends Module implements RenderListener {
          return !this.mode.getSelectedValue().equals("None");
       };
       this.hud = (BlurShadowSettings)blurShadowSettings2.withVisibility(condition13);
+      StringValue customImageSetting = (StringValue)new StringValue(this, "CustomImage", "", new String[0])
+         .withChangeListener(this::loadSelectedCustomImage);
+      this.customImage = (StringValue)((StringValue)customImageSetting.withDisplayName("Image")).withVisibility(this::isCustomImageMode);
+      this.stretchCustomImage = (BooleanValue)new BooleanValue(this, "StretchCustomImage", false)
+         .withChangeListener(this::loadSelectedCustomImage)
+         .withDisplayName("Stretch")
+         .withVisibility(this::isCustomImageMode);
+      this.openCustomImageFolder = (ActionSetting)new ActionSetting(this, "Open custom image folder", this::openCustomImagesFolder)
+         .withVisibility(this::isCustomImageMode);
+      this.refreshCustomImages = (ActionSetting)new ActionSetting(this, "Refresh custom images", this::refreshCustomImageOptions)
+         .withVisibility(this::isCustomImageMode);
       this.upperCaseClientName = Augustus.getInstance().getDisplayName().toUpperCase(Locale.ROOT);
       this.lowerCaseClientName = Augustus.getInstance().getDisplayName().toLowerCase(Locale.ROOT);
       this.augustusTexture = new ResourceLocation("augustus", "pictures/augustus.png");
@@ -98,14 +135,17 @@ public class HUD extends Module implements RenderListener {
       this.augustusTexture3 = new ResourceLocation("augustus", "pictures/logo.png");
       this.augustusTexture4 = new ResourceLocation("augustus", "pictures/fanart.png");
       this.lastSimpleFontSize = 0;
+      this.refreshCustomImageOptions();
    }
 
    @Override
    public void onEnable() {
+      this.refreshCustomImageOptions();
    }
 
    @Override
    public void onDisable() {
+      this.unloadCustomImage();
    }
 
    @Override
@@ -124,14 +164,20 @@ public class HUD extends Module implements RenderListener {
          GL11.glScaled(value, value, 1.0);
          ScaledResolution sr2 = new ScaledResolution((double)mc.displayWidth * (1.0 / value), (double)mc.displayHeight * (1.0 / value), (int)value);
          GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-         int n = !this.mode.getSelectedValue().equals("Amogus") && !this.mode.getSelectedValue().equals("Logo") ? 210 : 256;
-         int n2 = flag ? -20 : sr2.getScaledWidth() - n;
-         mc.getTextureManager()
-            .bindTexture(this.mode.getSelectedValue().equals("Augustus") ? this.augustusTexture : (this.mode.getSelectedValue().equals("Logo") ? this.augustusTexture3 : this.augustusTexture2), false);
-         mc.ingameGUI.drawTexturedModalRect(n2, -3, 0, 0, n, 256);
+         ResourceLocation activeImage = this.getActiveImageLocation();
+         if (activeImage == null) {
+            GL11.glPopMatrix();
+            return;
+         }
+
+         int activeWidth = this.getActiveImageWidth();
+         int activeHeight = this.getActiveImageHeight();
+         int n2 = flag ? -20 : sr2.getScaledWidth() - activeWidth;
+         mc.getTextureManager().bindTexture(activeImage, false);
+         this.drawActiveImage(n2, -3, activeWidth, activeHeight);
          BlurShadowManager.enableBlurOnce();
          BlurShadowManager.disableNormalPass();
-         BlurShadowManager.submitRenderTask(false, shaderRenderPass -> mc.ingameGUI.drawTexturedModalRect(n2, -3, 0, 0, n, 256));
+         BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.drawActiveImage(n2, -3, activeWidth, activeHeight));
          GL11.glScaled(value, value, 1.0);
          GL11.glPopMatrix();
       }
@@ -154,20 +200,23 @@ public class HUD extends Module implements RenderListener {
          ScaledResolution sr2 = new ScaledResolution((double)mc.displayWidth * (1.0 / d), (double)mc.displayHeight * (1.0 / d), (int)d);
          FontRenderer fontRendererObj = mc.fontRendererObj;
          switch (this.mode.getSelectedValue()) {
+            case "Custom Image":
             case "Augustus":
             case "Logo":
             case "Fanart":
             case "Amogus":
+               ResourceLocation activeImage = this.getActiveImageLocation();
+               if (activeImage == null) {
+                  this.updateArrayListOffset(0.0, 1.0);
+                  break;
+               }
+
+               int activeWidth = this.getActiveImageWidth();
+               int activeHeight = this.getActiveImageHeight();
                GlStateManager.enableAlpha();
                GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-               int n = this.mode.getSelectedValue().equals("Augustus") ? 210 : 256;
-               int n2 = flag ? -20 : sr2.getScaledWidth() - n;
-               mc.getTextureManager()
-                  .bindTexture(
-                     this.mode.getSelectedValue().equals("Augustus")
-                        ? this.augustusTexture
-                        : (this.mode.getSelectedValue().equals("Logo") ? this.augustusTexture3 : (this.mode.getSelectedValue().equals("Amogus") ? this.augustusTexture2 : this.augustusTexture4))
-                  );
+               int n2 = flag ? -20 : sr2.getScaledWidth() - activeWidth;
+               mc.getTextureManager().bindTexture(activeImage);
                if (this.hud.isShadowActive()) {
                   BlurShadowManager.enableShadowOnce();
                }
@@ -176,8 +225,8 @@ public class HUD extends Module implements RenderListener {
                   BlurShadowManager.enableNormalPassOnce();
                }
 
-               BlurShadowManager.submitRenderTask(true, shaderRenderPass -> mc.ingameGUI.drawTexturedModalRect(n2, -3, 0, 0, n, 256));
-               this.updateArrayListOffset((double)((float)(256.0 * d) + 1.0F), 1.0);
+               BlurShadowManager.submitRenderTask(true, shaderRenderPass -> this.drawActiveImage(n2, -3, activeWidth, activeHeight));
+               this.updateArrayListOffset((double)((float)activeHeight * d + 1.0F), 1.0);
                break;
             case "Other":
                GL11.glPushMatrix();
@@ -407,10 +456,179 @@ public class HUD extends Module implements RenderListener {
    }
 
    private boolean isImageLogoMode() {
-      return this.mode.getSelectedValue().equals("Augustus")
+      return this.isCustomImageMode()
+         || this.mode.getSelectedValue().equals("Augustus")
          || this.mode.getSelectedValue().equals("Amogus")
          || this.mode.getSelectedValue().equals("Logo")
          || this.mode.getSelectedValue().equals("Fanart");
+   }
+
+   private boolean isCustomImageMode() {
+      return this.mode.getSelectedValue().equals("Custom Image");
+   }
+
+   private ResourceLocation getActiveImageLocation() {
+      if (this.isCustomImageMode()) {
+         this.ensureSelectedCustomImageLoaded();
+         return this.customImageLocation;
+      }
+
+      if (this.mode.getSelectedValue().equals("Augustus")) {
+         return this.augustusTexture;
+      }
+      if (this.mode.getSelectedValue().equals("Logo")) {
+         return this.augustusTexture3;
+      }
+      if (this.mode.getSelectedValue().equals("Amogus")) {
+         return this.augustusTexture2;
+      }
+      return this.augustusTexture4;
+   }
+
+   private int getActiveImageWidth() {
+      if (this.isCustomImageMode()) {
+         return this.customImageWidth;
+      }
+      return this.mode.getSelectedValue().equals("Augustus") ? 210 : 256;
+   }
+
+   private int getActiveImageHeight() {
+      return this.isCustomImageMode() ? this.customImageHeight : 256;
+   }
+
+   private void drawActiveImage(int x, int y, int width, int height) {
+      boolean custom = this.isCustomImageMode();
+      if (custom) {
+         GlStateManager.enableBlend();
+         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+      }
+
+      if (custom) {
+         Gui.drawModalRectWithCustomSizedTexture(x, y, 0.0F, 0.0F, width, height, (float)width, (float)height);
+      } else {
+         mc.ingameGUI.drawTexturedModalRect(x, y, 0, 0, width, height);
+      }
+
+      if (custom) {
+         GlStateManager.disableBlend();
+      }
+   }
+
+   private void refreshCustomImageOptions() {
+      File directory = new File(CUSTOM_IMAGE_DIR);
+      if (!directory.exists()) {
+         directory.mkdirs();
+      }
+
+      File[] files = directory.listFiles(file -> file.isFile() && isSupportedImage(file.getName()));
+      String[] names = new String[0];
+      if (files != null) {
+         names = new String[files.length];
+         for (int i = 0; i < files.length; i++) {
+            names[i] = files[i].getName();
+         }
+         Arrays.sort(names, String.CASE_INSENSITIVE_ORDER);
+      }
+
+      this.customImage.setOptions(names);
+      String selected = this.customImage.getSelectedValue();
+      if (selected == null || !Arrays.asList(names).contains(selected)) {
+         this.customImage.setSelectedValue(names.length == 0 ? "" : names[0]);
+      }
+      this.loadSelectedCustomImage();
+   }
+
+   private void loadSelectedCustomImage() {
+      this.unloadCustomImage();
+      if (!this.isCustomImageMode() || this.customImage.getSelectedValue() == null || this.customImage.getSelectedValue().isEmpty()) {
+         return;
+      }
+
+      File file = new File(CUSTOM_IMAGE_DIR, this.customImage.getSelectedValue());
+      if (!file.isFile()) {
+         return;
+      }
+
+      try {
+         BufferedImage image = ImageIO.read(file);
+         if (image == null) {
+            return;
+         }
+
+         image = this.limitCustomImageSize(image);
+         DynamicTexture texture = new DynamicTexture(image);
+         String textureName = "hud_" + Integer.toHexString(file.getName().toLowerCase(Locale.ROOT).hashCode());
+         this.customImageLocation = mc.getTextureManager().getDynamicTextureLocation(textureName, texture);
+         this.customImageLastModified = file.lastModified();
+         if (this.stretchCustomImage.getValue()) {
+            this.customImageWidth = CUSTOM_IMAGE_BASE_SIZE;
+            this.customImageHeight = CUSTOM_IMAGE_BASE_SIZE;
+         } else {
+            double scale = (double)CUSTOM_IMAGE_BASE_SIZE / (double)Math.max(image.getWidth(), image.getHeight());
+            this.customImageWidth = Math.max(1, (int)Math.round((double)image.getWidth() * scale));
+            this.customImageHeight = Math.max(1, (int)Math.round((double)image.getHeight() * scale));
+         }
+      } catch (IOException e) {
+         e.printStackTrace();
+      }
+   }
+
+   private void ensureSelectedCustomImageLoaded() {
+      if (!this.isCustomImageMode()) {
+         return;
+      }
+
+      String selected = this.customImage.getSelectedValue();
+      File file = selected == null || selected.isEmpty() ? null : new File(CUSTOM_IMAGE_DIR, selected);
+      if (file == null || !file.isFile()) {
+         this.unloadCustomImage();
+      } else if (this.customImageLocation == null || file.lastModified() != this.customImageLastModified) {
+         this.loadSelectedCustomImage();
+      }
+   }
+
+   private void unloadCustomImage() {
+      if (this.customImageLocation != null) {
+         mc.getTextureManager().deleteTexture(this.customImageLocation);
+      }
+      this.customImageLocation = null;
+      this.customImageWidth = 0;
+      this.customImageHeight = 0;
+      this.customImageLastModified = 0L;
+   }
+
+   private BufferedImage limitCustomImageSize(BufferedImage image) {
+      int max = Math.max(image.getWidth(), image.getHeight());
+      if (max <= MAX_CUSTOM_IMAGE_SIZE) {
+         return image;
+      }
+
+      double scale = (double)MAX_CUSTOM_IMAGE_SIZE / (double)max;
+      int width = Math.max(1, (int)Math.round((double)image.getWidth() * scale));
+      int height = Math.max(1, (int)Math.round((double)image.getHeight() * scale));
+      BufferedImage resized = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+      Graphics2D graphics = resized.createGraphics();
+      try {
+         graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+         graphics.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+         graphics.drawImage(image, 0, 0, width, height, null);
+      } finally {
+         graphics.dispose();
+      }
+      return resized;
+   }
+
+   private static boolean isSupportedImage(String name) {
+      String lower = name.toLowerCase(Locale.ROOT);
+      return lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg");
+   }
+
+   private void openCustomImagesFolder() {
+      File directory = new File(CUSTOM_IMAGE_DIR);
+      if (!directory.exists()) {
+         directory.mkdirs();
+      }
+      ClientFileUtil.openFolder(CUSTOM_IMAGE_DIR);
    }
 
    private void updateArrayListOffset(double d, double d2) {
