@@ -32,6 +32,13 @@
             <scope>system</scope>
             <systemPath>${project.basedir}/libs/augustus-runtime-deps.jar</systemPath>
         </dependency>
+        <dependency>
+            <groupId>xyz.wagyourtail.jvmdowngrader</groupId>
+            <artifactId>jvmdowngrader-java-api</artifactId>
+            <version>1.3.6</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/libs/jvmdowngrader-java-api-1.3.6-downgraded-8.jar</systemPath>
+        </dependency>
         <!-- Compile-time annotations & Minecraft standard libraries already cached locally -->
         <dependency>
             <groupId>com.google.code.findbugs</groupId>
