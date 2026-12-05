@@ -17,6 +17,7 @@ import net.augustus.vendor.OnlineUserRegistry;
 import net.augustus.font.IFontRenderer;
 import net.augustus.ClientManagers;
 import net.augustus.Augustus;
+import net.augustus.render.optimization.RenderOptimizationState;
 import net.augustus.utils.interfaces.MC;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
@@ -121,6 +122,14 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       return ch < COLOR_CODE_LOOKUP.length ? COLOR_CODE_LOOKUP[ch] : -1;
    }
 
+   private static int getAsciiIndex(char ch) {
+      if (ch >= ASCII_CHAR_LOOKUP.length) {
+         return -1;
+      }
+
+      return RenderOptimizationState.isFastGlyphLookupEnabled() ? ASCII_CHAR_LOOKUP[ch] : ASCII_CHARS.indexOf(ch);
+   }
+
    public String trimStringToWidth(String str, int n, boolean flag) {
       StringBuilder sb = new StringBuilder();
       float f = 0.0F;
@@ -166,7 +175,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       if (ch == 167) {
          return -1.0F;
       } else if (ch != ' ' && ch != 160) {
-         int n = ch < ASCII_CHAR_LOOKUP.length ? ASCII_CHAR_LOOKUP[ch] : -1;
+         int n = getAsciiIndex(ch);
          if (ch > 0 && n != -1 && !this.unicodeFlag) {
             return this.charWidth[n];
          } else if (this.glyphWidth[ch] != 0) {
@@ -332,7 +341,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
 
             i++;
          } else {
-            int n2 = ch < ASCII_CHAR_LOOKUP.length ? ASCII_CHAR_LOOKUP[ch] : -1;
+            int n2 = getAsciiIndex(ch);
             if (this.randomStyle && n2 != -1) {
                int charWidth2 = this.getCharWidth(ch);
 
@@ -568,7 +577,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
 
             i++;
          } else {
-            int n2 = ch < ASCII_CHAR_LOOKUP.length ? ASCII_CHAR_LOOKUP[ch] : -1;
+            int n2 = getAsciiIndex(ch);
             if (this.randomStyle && n2 != -1) {
                int charWidth2 = this.getCharWidth(ch);
 

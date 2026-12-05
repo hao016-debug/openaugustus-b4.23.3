@@ -8,6 +8,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import net.augustus.render.optimization.ParticleCulling;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -15,6 +16,7 @@ import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
@@ -192,6 +194,7 @@ public class EffectRenderer {
       EntityFX.interpPosX = entity.lastTickPosX + (entity.posX - entity.lastTickPosX) * (double)f;
       EntityFX.interpPosY = entity.lastTickPosY + (entity.posY - entity.lastTickPosY) * (double)f;
       EntityFX.interpPosZ = entity.lastTickPosZ + (entity.posZ - entity.lastTickPosZ) * (double)f;
+      Frustum particleFrustum = ParticleCulling.createFrustum(entity, f);
       GlStateManager.enableBlend();
       GlStateManager.blendFunc(770, 771);
       GlStateManager.alphaFunc(516, 0.003921569F);
@@ -228,7 +231,7 @@ public class EffectRenderer {
                   EntityFX entityFX = (EntityFX)this.fxLayers[n][j].get(k);
 
                   try {
-                     if (flag || !(entityFX instanceof EntitySuspendFX)) {
+                     if (ParticleCulling.isVisible(particleFrustum, entityFX) && (flag || !(entityFX instanceof EntitySuspendFX))) {
                         entityFX.renderParticle(worldRenderer, entity, f, rotationX, rotationXZ, rotationZ, rotationYZ, rotationXY);
                      }
                   } catch (Throwable e) {
@@ -274,6 +277,7 @@ public class EffectRenderer {
    }
 
    public void renderLitParticles(Entity entity, float f) {
+      Frustum particleFrustum = ParticleCulling.createFrustum(entity, f);
       float f2 = (float) (Math.PI / 180.0);
       float f3 = MathHelper.cos(entity.rotationYaw * (float) (Math.PI / 180.0));
       float f4 = MathHelper.sin(entity.rotationYaw * (float) (Math.PI / 180.0));
@@ -287,7 +291,10 @@ public class EffectRenderer {
             WorldRenderer worldRenderer = Tessellator.getInstance().getWorldRenderer();
 
             for (int j = 0; j < list.size(); j++) {
-               ((EntityFX)list.get(j)).renderParticle(worldRenderer, entity, f, f3, f7, f4, f5, f6);
+               EntityFX particle = (EntityFX)list.get(j);
+               if (ParticleCulling.isVisible(particleFrustum, particle)) {
+                  particle.renderParticle(worldRenderer, entity, f, f3, f7, f4, f5, f6);
+               }
             }
          }
       }

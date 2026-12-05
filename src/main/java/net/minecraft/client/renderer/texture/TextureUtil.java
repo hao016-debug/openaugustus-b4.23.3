@@ -5,7 +5,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.Buffer;
 import java.nio.IntBuffer;
+import java.awt.image.ComponentSampleModel;
+import java.awt.image.DataBufferByte;
+import java.awt.image.DataBufferInt;
+import java.awt.image.IndexColorModel;
+import java.awt.image.Raster;
+import java.awt.image.SinglePixelPackedSampleModel;
 import javax.imageio.ImageIO;
+import net.augustus.render.optimization.RenderOptimizationState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.GlStateManager;
@@ -148,6 +155,11 @@ public class TextureUtil {
    }
 
    private static void uploadTextureImageSubImpl(BufferedImage image, int n, int n2, boolean flag, boolean flag2) {
+      if (RenderOptimizationState.isFastTextureUploadEnabled()) {
+         uploadTextureImageSubImplFast(image, n, n2, flag, flag2);
+         return;
+      }
+
       int width = image.getWidth();
       int height = image.getHeight();
       int n3 = 4194304 / width;
@@ -162,6 +174,135 @@ public class TextureUtil {
          image.getRGB(0, n4, width, n5, ints, 0, width);
          copyToBuffer(ints, n6);
          GL11.glTexSubImage2D(3553, 0, n, n2 + n4, width, n5, 32993, 33639, dataBuffer);
+      }
+   }
+
+   private static void uploadTextureImageSubImplFast(BufferedImage image, int x, int y, boolean blur, boolean clamp) {
+      int width = image.getWidth();
+      int height = image.getHeight();
+      if (width <= 0 || height <= 0) {
+         return;
+      }
+
+      int rows = Math.max(1, 4194304 / width);
+      int[] directPixels = directPixels(image);
+      byte[] directBytes = directPixels == null ? directBytes(image) : null;
+      boolean hasAlpha = image.getType() == BufferedImage.TYPE_4BYTE_ABGR;
+      int[] palette = directPixels == null && directBytes == null ? palette(image) : null;
+      int[] target = dataArray;
+      setTextureBlurred(blur);
+      setTextureClamped(clamp);
+
+      for (int offset = 0; offset < width * height; offset += width * rows) {
+         int firstRow = offset / width;
+         int rowsHere = Math.min(rows, height - firstRow);
+         int pixels = width * rowsHere;
+         if (directPixels != null) {
+            System.arraycopy(directPixels, firstRow * width, target, 0, pixels);
+         } else if (directBytes != null) {
+            unpackBytes(directBytes, firstRow * width, target, pixels, hasAlpha);
+         } else if (palette != null) {
+            unpackIndexed(image, palette, firstRow, rowsHere, width, target);
+         } else {
+            image.getRGB(0, firstRow, width, rowsHere, target, 0, width);
+         }
+
+         copyToBuffer(target, pixels);
+         GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, x, y + firstRow, width, rowsHere, 32993, 33639, dataBuffer);
+      }
+   }
+
+   private static int[] directPixels(BufferedImage image) {
+      if (image.getType() != BufferedImage.TYPE_INT_ARGB || !(image.getRaster().getDataBuffer() instanceof DataBufferInt)) {
+         return null;
+      }
+
+      DataBufferInt data = (DataBufferInt)image.getRaster().getDataBuffer();
+      if (data.getNumBanks() != 1
+         || data.getOffset() != 0
+         || !(image.getRaster().getSampleModel() instanceof SinglePixelPackedSampleModel)
+         || image.getRaster().getMinX() != 0
+         || image.getRaster().getMinY() != 0) {
+         return null;
+      }
+
+      SinglePixelPackedSampleModel sampleModel = (SinglePixelPackedSampleModel)image.getRaster().getSampleModel();
+      return sampleModel.getScanlineStride() == image.getWidth() ? data.getData() : null;
+   }
+
+   private static byte[] directBytes(BufferedImage image) {
+      int type = image.getType();
+      if (type != BufferedImage.TYPE_4BYTE_ABGR && type != BufferedImage.TYPE_3BYTE_BGR
+         || !(image.getRaster().getDataBuffer() instanceof DataBufferByte)) {
+         return null;
+      }
+
+      DataBufferByte data = (DataBufferByte)image.getRaster().getDataBuffer();
+      if (data.getNumBanks() != 1
+         || data.getOffset() != 0
+         || !(image.getRaster().getSampleModel() instanceof ComponentSampleModel)
+         || image.getRaster().getMinX() != 0
+         || image.getRaster().getMinY() != 0) {
+         return null;
+      }
+
+      ComponentSampleModel sampleModel = (ComponentSampleModel)image.getRaster().getSampleModel();
+      int channels = type == BufferedImage.TYPE_4BYTE_ABGR ? 4 : 3;
+      return sampleModel.getPixelStride() == channels && sampleModel.getScanlineStride() == image.getWidth() * channels
+         ? data.getData()
+         : null;
+   }
+
+   private static void unpackBytes(byte[] source, int firstPixel, int[] target, int pixels, boolean hasAlpha) {
+      int channels = hasAlpha ? 4 : 3;
+      int at = firstPixel * channels;
+      for (int i = 0; i < pixels; i++) {
+         if (hasAlpha) {
+            target[i] = (source[at] & 255) << 24
+               | (source[at + 3] & 255) << 16
+               | (source[at + 2] & 255) << 8
+               | source[at + 1] & 255;
+            at += 4;
+         } else {
+            target[i] = 0xFF000000 | (source[at + 2] & 255) << 16 | (source[at + 1] & 255) << 8 | source[at] & 255;
+            at += 3;
+         }
+      }
+   }
+
+   private static int[] palette(BufferedImage image) {
+      int type = image.getType();
+      if (type != BufferedImage.TYPE_BYTE_INDEXED
+         && type != BufferedImage.TYPE_BYTE_BINARY
+         || !(image.getColorModel() instanceof IndexColorModel)) {
+         return null;
+      }
+
+      IndexColorModel model = (IndexColorModel)image.getColorModel();
+      int size = model.getMapSize();
+      if (size <= 0 || size > 256) {
+         return null;
+      }
+
+      int[] colors = new int[size];
+      model.getRGBs(colors);
+      if (!model.hasAlpha()) {
+         for (int i = 0; i < colors.length; i++) {
+            colors[i] |= 0xFF000000;
+         }
+      }
+
+      return colors;
+   }
+
+   private static void unpackIndexed(BufferedImage image, int[] palette, int firstRow, int rows, int width, int[] target) {
+      Raster raster = image.getRaster();
+      int at = 0;
+      for (int row = 0; row < rows; row++) {
+         for (int column = 0; column < width; column++) {
+            int index = raster.getSample(column, firstRow + row, 0);
+            target[at++] = index >= 0 && index < palette.length ? palette[index] : 0;
+         }
       }
    }
 

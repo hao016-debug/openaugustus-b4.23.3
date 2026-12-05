@@ -22,6 +22,7 @@ import net.minecraft.client.renderer.WorldVertexBufferUploader;
 import net.minecraft.client.renderer.vertex.VertexBuffer;
 import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.util.MathHelper;
+import net.augustus.render.optimization.ChunkUpdateBudget;
 import net.augustus.render.optimization.RenderOptimizationState;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -110,12 +111,7 @@ public class ChunkRenderDispatcher {
 
    public ChunkCompileTaskGenerator getNextChunkUpdate() throws InterruptedException {
       if (RenderOptimizationState.isChunkThrottleEnabled()) {
-         try {
-            Thread.sleep(RenderOptimizationState.getChunkDelayMillis());
-         } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw e;
-         }
+         ChunkUpdateBudget.awaitDelay();
       }
 
       return (ChunkCompileTaskGenerator)this.queueChunkUpdates.take();

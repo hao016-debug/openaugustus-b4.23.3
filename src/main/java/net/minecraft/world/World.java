@@ -15,6 +15,7 @@ import java.util.UUID;
 import net.augustus.ClientManagers;
 import net.augustus.events.listeners.DisconnectListener;
 import net.augustus.Augustus;
+import net.augustus.render.optimization.SkyColorCache;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockHopper;
 import net.minecraft.block.BlockLiquid;
@@ -2905,7 +2906,15 @@ public abstract class World implements IBlockAccess {
    }
 
    public Vec3 getSkyColor(Entity entity, float f) {
-      float f2 = MathHelper.cos(this.getCelestialAngle(f) * 3.1415927F * 2.0F) * 2.0F + 0.5F;
+      float celestialAngle = this.getCelestialAngle(f);
+      float rainStrength = this.getRainStrength(f);
+      float thunderStrength = this.getThunderStrength(f);
+      Vec3 cachedColor = SkyColorCache.get(this, entity, celestialAngle, rainStrength, thunderStrength, this.lastLightningBolt);
+      if (cachedColor != null) {
+         return cachedColor;
+      }
+
+      float f2 = MathHelper.cos(celestialAngle * 3.1415927F * 2.0F) * 2.0F + 0.5F;
       f2 = MathHelper.clamp_float(f2, 0.0F, 1.0F);
       int n = MathHelper.floor_double(entity.posX);
       int n2 = MathHelper.floor_double(entity.posY);
@@ -2919,7 +2928,6 @@ public abstract class World implements IBlockAccess {
       f3 *= f2;
       f4 *= f2;
       f5 *= f2;
-      float rainStrength = this.getRainStrength(f);
       if (rainStrength > 0.0F) {
          float f6 = (f3 * 0.3F + f4 * 0.59F + f5 * 0.11F) * 0.6F;
          float f7 = 1.0F - rainStrength * 0.75F;
@@ -2928,7 +2936,6 @@ public abstract class World implements IBlockAccess {
          f5 = f5 * f7 + f6 * (1.0F - f7);
       }
 
-      float thunderStrength = this.getThunderStrength(f);
       if (thunderStrength > 0.0F) {
          float f8 = (f3 * 0.3F + f4 * 0.59F + f5 * 0.11F) * 0.2F;
          float f9 = 1.0F - thunderStrength * 0.75F;
@@ -2949,7 +2956,15 @@ public abstract class World implements IBlockAccess {
          f5 = f5 * (1.0F - f10) + 1.0F * f10;
       }
 
-      return new Vec3((double)f3, (double)f4, (double)f5);
+      return SkyColorCache.put(
+         this,
+         entity,
+         celestialAngle,
+         rainStrength,
+         thunderStrength,
+         this.lastLightningBolt,
+         new Vec3((double)f3, (double)f4, (double)f5)
+      );
    }
 
    public void setSpawnPoint(BlockPos pos) {

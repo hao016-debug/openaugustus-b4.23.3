@@ -23,7 +23,11 @@ import java.util.Set;
 import net.augustus.modules.Module;
 import net.augustus.modules.render.ItemESP;
 import net.augustus.ClientManagers;
+import net.augustus.render.optimization.ChunkUpdateBudget;
+import net.augustus.render.optimization.EntityCullingManager;
 import net.augustus.render.optimization.RenderOptimizationState;
+import net.augustus.render.optimization.SkyColorCache;
+import net.augustus.render.optimization.VisibleChunkReuse;
 import net.augustus.events.listeners.RenderEntitiesListener;
 import net.optifine.SmartAnimations;
 import net.augustus.settings.options.EspRenderModeOption;
@@ -277,6 +281,9 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          double d = entity.prevPosX + (entity.posX - entity.prevPosX) * (double)f;
          double d2 = entity.prevPosY + (entity.posY - entity.prevPosY) * (double)f;
          double d3 = entity.prevPosZ + (entity.posZ - entity.prevPosZ) * (double)f;
+         if (!Shaders.isShadowPass) {
+            EntityCullingManager.update(this.mc, camera, d, d2, d3);
+         }
          this.theWorld.theProfiler.startSection("prepare");
          TileEntityRendererDispatcher.instance
             .cacheActiveRenderInfo(this.theWorld, this.mc.getTextureManager(), this.mc.fontRendererObj, this.mc.getRenderViewEntity(), f);
@@ -2524,6 +2531,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    }
 
    public void setupTerrain(Entity entity, double d, ICamera camera, int n, boolean flag) {
+      ChunkUpdateBudget.onRenderFrame(entity);
       if (this.mc.gameSettings.renderDistanceChunks != this.renderDistanceChunks) {
          this.loadRenderers();
       }
@@ -2563,13 +2571,16 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       int n3 = MathHelper.floor_double(d6 + (double)entity.getEyeHeight());
       int n4 = MathHelper.floor_double(d7);
       RenderChunk renderChunk = this.viewFrustum.getRenderChunk(n2, n3, n4);
-      this.displayListEntitiesDirty = this.displayListEntitiesDirty
-         || !this.chunksToUpdate.isEmpty()
-         || entity.posX != this.lastViewEntityX
+      boolean nonCameraDirty = this.displayListEntitiesDirty || !this.chunksToUpdate.isEmpty();
+      boolean cameraChanged = entity.posX != this.lastViewEntityX
          || entity.posY != this.lastViewEntityY
          || entity.posZ != this.lastViewEntityZ
          || (double)entity.rotationPitch != this.lastViewEntityPitch
          || (double)entity.rotationYaw != this.lastViewEntityYaw;
+      this.displayListEntitiesDirty = nonCameraDirty || cameraChanged;
+      if (RenderOptimizationState.isReuseVisibleChunksEnabled() && !nonCameraDirty) {
+         this.displayListEntitiesDirty = !VisibleChunkReuse.canReuse(entity, this.mc);
+      }
       this.lastViewEntityX = entity.posX;
       this.lastViewEntityY = entity.posY;
       this.lastViewEntityZ = entity.posZ;
@@ -2632,6 +2643,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
 
       if (!flag2 && this.displayListEntitiesDirty && !Shaders.isShadowPass) {
          this.displayListEntitiesDirty = false;
+         VisibleChunkReuse.markRebuilt(entity, this.mc);
          this.clearRenderInfos();
          this.visibilityDeque.clear();
          Deque visibilityDeque2 = this.visibilityDeque;
@@ -2761,6 +2773,11 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       if (this.theWorld != null) {
          this.theWorld.removeWorldAccess(this);
       }
+
+      EntityCullingManager.resetWorld();
+      VisibleChunkReuse.reset();
+      SkyColorCache.reset();
+      ChunkUpdateBudget.reset();
 
       this.frustumUpdatePosX = 5.0E-324;
       this.frustumUpdatePosY = 5.0E-324;
