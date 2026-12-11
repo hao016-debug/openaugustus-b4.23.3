@@ -121,6 +121,10 @@ public class Vec3 {
       return d4;
    }
 
+   public Vec3 multiple(float factor) {
+      return new Vec3(this.xCoord * factor, this.yCoord * factor, this.zCoord * factor);
+   }
+
    public Vec3 crossProduct(double d, double d2, double d3) {
       return new Vec3(this.yCoord * d3 - this.zCoord * d2, this.zCoord * d - this.xCoord * d3, this.xCoord * d2 - this.yCoord * d);
    }

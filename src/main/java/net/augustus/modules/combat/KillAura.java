@@ -9,10 +9,10 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiFunction;
-import java.util.function.Predicate;
-import java.util.function.ToDoubleFunction;
+
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
+import net.augustus.modules.latency.TimerRangeV3;
 import net.augustus.modules.render.Line;
 import net.augustus.utils.render.ShaderRenderPass;
 import net.augustus.utils.EntityCollidablePredicate;
@@ -25,7 +25,6 @@ import net.augustus.settings.WeaponFilterSettings;
 import net.augustus.settings.RandomizedRangeSettings;
 import net.augustus.settings.LookDownDisableSettings;
 import net.augustus.utils.ActionRateAccumulator;
-import net.augustus.render.RenderPassTask;
 import net.augustus.settings.options.KillAuraActiveSlotOption;
 import net.augustus.events.listeners.MouseMoveListener;
 import net.augustus.utils.rotation.HitboxAngleUtil;
@@ -56,10 +55,8 @@ import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.rotation.RayCastUtil;
 import net.augustus.events.listeners.MoveListener;
 import net.augustus.events.listeners.LoadWorldListener;
-import net.augustus.utils.combat.EntityTargetFilter;
 import net.augustus.events.EventLoadWorld;
 import net.augustus.utils.TuplePair;
-import net.augustus.utils.rotation.RotationController;
 import net.augustus.events.listeners.MoveEntityListener;
 import net.augustus.modules.combat.killaura.HysteresisRangeTracker;
 import net.augustus.utils.world.BlockUtil;
@@ -256,7 +253,7 @@ public class KillAura
    public final BooleanValue smartAimEntityCheck;
    public final BooleanValue advancedRots;
    public final BooleanValue advancedRotsNotAtTarget;
-   public final BooleanValue timerRangeV2Fix;
+   public final BooleanValue timerRangeFix;
    public final BooleanValue interpolation;
    public final BooleanValue lockView;
    public final BooleanValue stopRotationInsideTarget;
@@ -631,7 +628,8 @@ public class KillAura
       BooleanValue advancedRots2 = this.advancedRots;
       this.advancedRots.getClass();
       this.advancedRotsNotAtTarget = (BooleanValue)booleanValue14.withVisibility(() -> advancedRots2.getValue());
-      this.timerRangeV2Fix = new BooleanValue(this, "TimerRangeV2Fix", false, this.rotations);
+      this.timerRangeFix = new BooleanValue(this, "TimerRangeFix", false, this.rotations);
+      this.timerRangeFix.withLegacyConfigName("TimerRangeV2Fix");
       this.interpolation = new BooleanValue(this, "Interpolation", false, this.rotations);
       this.lockView = new BooleanValue(this, "LockView", false, this.rotations);
       this.stopRotationInsideTarget = new BooleanValue(this, "StopRotationInsideTarget", false, this.rotations);
@@ -2363,6 +2361,10 @@ public class KillAura
    }
 
    private void performAttacks(int n, EventClick event) {
+      if (TimerRangeV3.isWorking()) {
+         return;
+      }
+
       if (this.activeAttackMode.equals("Multi")) {
          if (n > 0) {
             List list = this.findTargetsInRange(this.preAimRangeTracker.getCurrentThreshold());

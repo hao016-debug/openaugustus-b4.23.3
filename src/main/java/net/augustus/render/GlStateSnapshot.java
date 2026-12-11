@@ -258,7 +258,6 @@ public class GlStateSnapshot {
       this.colorGreen = GlStateManager.colorState.green;
       this.colorBlue = GlStateManager.colorState.blue;
       this.colorAlpha = GlStateManager.colorState.alpha;
-      int n = GL11.glGetInteger(2976);
       this.alphaTestEnabled = GlStateManager.isAlphaEnabled();
       this.alphaFunc = GlStateManager.getAlphaFunc();
       this.alphaRef = GlStateManager.getAlphaRef();
@@ -312,17 +311,14 @@ public class GlStateSnapshot {
       this.lineSmoothEnabled = GL11.glIsEnabled(2848);
       this.pointSmoothEnabled = GL11.glIsEnabled(2832);
       GL11.glGetInteger(2978, this.viewportBuffer);
-      GL11.glMatrixMode(n);
    }
 
    public void restore(ShaderRenderPass shaderRenderPass) {
       int n = GL11.glGetInteger(2976);
       GL11.glViewport(this.viewportBuffer.get(0), this.viewportBuffer.get(1), this.viewportBuffer.get(2), this.viewportBuffer.get(3));
       GL11.glMatrixMode(5889);
-      GL11.glLoadIdentity();
       GL11.glLoadMatrix(this.projectionMatrix);
       GL11.glMatrixMode(5888);
-      GL11.glLoadIdentity();
       GL11.glLoadMatrix(this.modelViewMatrix);
       GL11.glMatrixMode(n);
       GlStateManager.resetColor();

@@ -103,6 +103,8 @@ public class CustomColors {
    private static final IColorizer COLORIZER_WATER = new CustomColors.DefaultColorizer5();
 
    public static void update() {
+      // Text colours are baked into the font renderers' recorded draws.
+      net.augustus.utils.render.TextListCache.invalidateAll();
       paletteFormatDefault = "vanilla";
       waterColors = null;
       foliageBirchColors = null;

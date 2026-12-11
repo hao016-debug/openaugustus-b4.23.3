@@ -1,11 +1,15 @@
 package net.augustus.settings;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import net.augustus.Augustus;
 import net.augustus.ClientManagers;
 import net.augustus.clickgui.MainClickGuiWindow;
 import net.augustus.font.CustomFontUtil;
 import net.augustus.font.FontManager;
 import net.augustus.render.RenderUtil;
+import net.augustus.settings.property.ConfigSerializerProvider;
+import net.augustus.utils.UnaryFunction;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -41,6 +45,7 @@ public abstract class Setting extends AbstractFeature {
    public SettingChangeListener userChangeListener;
    private String translatedName;
    private final SettingGroup parentGroup;
+   private final ArrayList<String> legacyConfigNames;
    private boolean labelDirty;
    public int tooltipAnchorY;
    private static String controlFlowMarker;
@@ -95,6 +100,7 @@ public abstract class Setting extends AbstractFeature {
       this.cachedVisible = false;
       this.visualOnly = false;
       this.translatedName = "";
+      this.legacyConfigNames = new ArrayList<>();
       this.labelDirty = false;
       this.contentWidth = 0;
       this.renderX = -1000;
@@ -152,6 +158,14 @@ public abstract class Setting extends AbstractFeature {
 
    public Setting withDisplayName(String str) {
       this.displayName = str;
+      return this;
+   }
+
+   public Setting withLegacyConfigName(String name) {
+      if (name != null && !name.isEmpty() && !this.legacyConfigNames.contains(name)) {
+         this.legacyConfigNames.add(name);
+      }
+
       return this;
    }
 
@@ -306,6 +320,23 @@ public abstract class Setting extends AbstractFeature {
 
    public String[] getTranslationKeys() {
       return new String[]{this.getName()};
+   }
+
+   @Override
+   public void deserialize(ConfigSerializerProvider configSerializerProvider, JsonObject json, boolean flag, UnaryFunction unaryFunction) {
+      JsonObject source = json;
+      if (this.getName() != null && !json.has(this.getName())) {
+         for (String legacyName : this.legacyConfigNames) {
+            JsonElement value = json.get(legacyName);
+            if (value != null) {
+               source = json.deepCopy();
+               source.add(this.getName(), value.deepCopy());
+               break;
+            }
+         }
+      }
+
+      super.deserialize(configSerializerProvider, source, flag, unaryFunction);
    }
 
    public void setCachedVisible(boolean flag) {

@@ -98,6 +98,11 @@ import net.augustus.utils.input.ToggleUtil;
 import net.augustus.utils.player.SilentSlotManager;
 import net.augustus.events.listeners.InventoryCloseListener;
 import net.augustus.events.listeners.RayCastListener;
+import net.augustus.events.listeners.BestClickTimingListener;
+import net.augustus.events.listeners.PostTickListener;
+import net.augustus.events.listeners.RunGameLoopListener;
+import net.augustus.events.listeners.RunTickListener;
+import net.augustus.modules.latency.TimerRangeV3;
 import net.augustus.utils.ClientHoliday;
 import net.augustus.utils.rotation.Rotation;
 import net.augustus.utils.OSUtil;
@@ -874,6 +879,10 @@ public class Minecraft implements IThreadListener {
       if (!isControlFlowFlag) {
          if (n10 != 0) {
             this.runScheduledTasks();
+         }
+
+         if (this.thePlayer != null && this.theWorld != null && RunTickListener.onRunTick().isCancelled()) {
+            return;
          }
 
          this.remainingTicksInFrame = n;
@@ -2171,13 +2180,14 @@ public class Minecraft implements IThreadListener {
                                           n10 = 0;
                                        }
 
+                                       BestClickTimingListener.onBestClickTiming();
                                        EventClick.clicksThisTick = n10;
                                        ClickButtonType left = ClickButtonType.LEFT;
                                        boolean isKeyDown = this.gameSettings.keyBindUseItem.isKeyDown();
                                        boolean isKeyDown2 = this.gameSettings.keyBindAttack.isKeyDown();
                                        Runnable runnable = this::rightClickMouse;
                                        EventClick event3 = ClickListener.onClick(left, isKeyDown, isKeyDown2, this::clickMouse, runnable);
-                                       n10 = event3.getLeftClicks();
+                                       n10 = TimerRangeV3.isWorking() ? 0 : event3.getLeftClicks();
                                        int n21 = (event3.isIgnoreVanillaClicks()) ? 1 : 0;
                                        if (!isControlFlowFlag) {
                                           n21 = n21 != 0 ? 0 : this.gameSettings.keyBindAttack.getPressTime();
@@ -5029,6 +5039,10 @@ public class Minecraft implements IThreadListener {
          mc.realTimer.updateTimer();
       }
 
+      if (this.thePlayer != null && this.theWorld != null) {
+         RunGameLoopListener.onRunGameLoop();
+      }
+
       float f;
       exitBlock4: {
          f = this.timer.renderPartialTicks;
@@ -5422,6 +5436,10 @@ public class Minecraft implements IThreadListener {
             while (true) {
                if (n11 < this.timer.elapsedTicks) {
                   this.runTick(n10 - n11, n11);
+                  if (this.thePlayer != null && this.theWorld != null) {
+                     PostTickListener.onPostTick();
+                  }
+
                   n11++;
                   if (!flag4) {
                      break;

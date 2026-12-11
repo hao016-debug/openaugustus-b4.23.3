@@ -186,12 +186,13 @@ public class BedPlates extends Module implements RenderListener, RenderBlockList
          if (!this.cachedBedDefenses.isEmpty()) {
             ScaledResolution sr = new ScaledResolution(mc);
             LinkedHashMap map = new LinkedHashMap();
+            ProjectionUtil.updateMatrices();
 
             for (BlockPos pos : (Iterable<BlockPos>)(this.cachedBedDefenses.keySet())) {
                double d = (double)pos.getX() + 0.5;
                double d2 = (double)pos.getY() + 1.4;
                double d3 = (double)pos.getZ() + 0.5;
-               map.put(pos, ProjectionUtil.project3DTo2D(
+               map.put(pos, ProjectionUtil.project3DTo2DCached(
                   d - mc.getRenderManager().getRenderPosX(), d2 - mc.getRenderManager().getRenderPosY(), d3 - mc.getRenderManager().getRenderPosZ(), sr
                ));
             }

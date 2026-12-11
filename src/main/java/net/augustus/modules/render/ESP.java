@@ -422,6 +422,8 @@ public class ESP extends Module implements RenderListener, TickListener {
 
          if (EspRenderModeOption.isOptionSelected(EspRenderModeOption.REAL_2D) || EspRenderModeOption.isOptionSelected(EspRenderModeOption.CORNER) || EspRenderModeOption.isOptionSelected(EspRenderModeOption.PICTURE)) {
             ScaledResolution sr = new ScaledResolution(mc);
+            // Every box is projected with the same matrices: read them once per frame, not once per corner.
+            ProjectionUtil.updateMatrices();
 
             for (EntityLivingBase entity : (Iterable<EntityLivingBase>)(this.visibleEntities)) {
                Vec3 vec = new Vec3(
@@ -434,7 +436,7 @@ public class ESP extends Module implements RenderListener, TickListener {
                this.projectedEntityBounds
                   .put(
                      entity,
-                     ProjectionUtil.projectBoundingBox(
+                     ProjectionUtil.projectBoundingBoxCached(
                         new AxisAlignedBB(
                               vec.xCoord - (double)f2,
                               vec.yCoord,

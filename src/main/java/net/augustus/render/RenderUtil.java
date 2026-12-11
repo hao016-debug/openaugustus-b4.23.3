@@ -346,58 +346,59 @@ public class RenderUtil implements MC {
       float f8 = f2 + f6;
       float f9 = f3 - f6;
       float f10 = f4 - f6;
-      GL11.glBegin(3);
       f5 = Math.min(Math.min(Math.abs(f10 - f8) / 2.0F, Math.abs(f9 - f7) / 2.0F), f5);
       n = Math.max(1, n - n % 3);
+      // Same line strip as the former glBegin/glVertex2d loop, submitted with a single array draw.
+      java.nio.DoubleBuffer buf = ROUND_RECT_VERTICES;
+      buf.clear();
+      double radius = (double)f5;
       if (flag4) {
+         double cx = (double)(f9 - f5);
+         double cy = (double)(f10 - f5);
          for (int i = 0; i <= 90; i += n) {
-            GL11.glVertex2d(
-               (double)(f9 - f5) + Math.sin(Math.toRadians((double)i)) * (double)f5,
-               (double)(f10 - f5) + Math.cos(Math.toRadians((double)i)) * (double)f5
-            );
+            buf.put(cx + ROUND_SIN[i] * radius).put(cy + ROUND_COS[i] * radius);
          }
       } else {
-         GL11.glVertex2d((double)f9, (double)f10);
+         buf.put((double)f9).put((double)f10);
       }
 
       if (flag2) {
+         double cx = (double)(f9 - f5);
+         double cy = (double)(f8 + f5);
          for (int j = 90; j <= 180; j += n) {
-            GL11.glVertex2d(
-               (double)(f9 - f5) + Math.sin(Math.toRadians((double)j)) * (double)f5,
-               (double)(f8 + f5) + Math.cos(Math.toRadians((double)j)) * (double)f5
-            );
+            buf.put(cx + ROUND_SIN[j] * radius).put(cy + ROUND_COS[j] * radius);
          }
       } else {
-         GL11.glVertex2d((double)f9, (double)f8);
+         buf.put((double)f9).put((double)f8);
       }
 
       if (flag) {
+         double cx = (double)(f7 + f5);
+         double cy = (double)(f8 + f5);
          for (int k = 180; k <= 270; k += n) {
-            GL11.glVertex2d(
-               (double)(f7 + f5) + Math.sin(Math.toRadians((double)k)) * (double)f5,
-               (double)(f8 + f5) + Math.cos(Math.toRadians((double)k)) * (double)f5
-            );
+            buf.put(cx + ROUND_SIN[k] * radius).put(cy + ROUND_COS[k] * radius);
          }
       } else {
-         GL11.glVertex2d((double)f7, (double)f8);
+         buf.put((double)f7).put((double)f8);
       }
 
       if (flag3) {
+         double cx = (double)(f7 + f5);
+         double cy = (double)(f10 - f5);
          for (int m = 270; m <= 360; m += n) {
-            GL11.glVertex2d(
-               (double)(f7 + f5) + Math.sin(Math.toRadians((double)m)) * (double)f5,
-               (double)(f10 - f5) + Math.cos(Math.toRadians((double)m)) * (double)f5
-            );
+            buf.put(cx + ROUND_SIN[m] * radius).put(cy + ROUND_COS[m] * radius);
          }
 
-         GL11.glVertex2d(
-            (double)(f9 - f5) + Math.sin(Math.toRadians(0.0)) * (double)f5, (double)(f10 - f5) + Math.cos(Math.toRadians(0.0)) * (double)f5
-         );
+         buf.put((double)(f9 - f5) + ROUND_SIN[0] * radius).put((double)(f10 - f5) + ROUND_COS[0] * radius);
       } else {
-         GL11.glVertex2d((double)f7, (double)f10);
+         buf.put((double)f7).put((double)f10);
       }
 
-      GL11.glEnd();
+      buf.flip();
+      GL11.glEnableClientState(32884);
+      GL11.glVertexPointer(2, 0, buf);
+      GL11.glDrawArrays(3, 0, buf.remaining() / 2);
+      GL11.glDisableClientState(32884);
       GL_STATE_SAVER.restoreBlend();
       GL_STATE_SAVER.restoreTexture2D();
    }
@@ -601,56 +602,71 @@ public class RenderUtil implements MC {
       GL_STATE_SAVER.setTexture2D(false);
       GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
       setGlColor(n2);
-      GL11.glBegin(9);
       f5 = Math.min(Math.min(Math.abs(f4 - f2) / 2.0F, Math.abs(f3 - f) / 2.0F), f5);
       n = Math.max(1, n - n % 3);
+      // Same polygon vertices as the former glBegin/glVertex2d loop (up to 364 JNI calls per rect),
+      // now written into a reused buffer and submitted with a single array draw.
+      java.nio.DoubleBuffer buf = ROUND_RECT_VERTICES;
+      buf.clear();
+      double radius = (double)f5;
       if (flag4) {
+         double cx = (double)(f3 - f5);
+         double cy = (double)(f4 - f5);
          for (int i = 0; i <= 90; i += n) {
-            GL11.glVertex2d(
-               (double)(f3 - f5) + Math.sin(Math.toRadians((double)i)) * (double)f5,
-               (double)(f4 - f5) + Math.cos(Math.toRadians((double)i)) * (double)f5
-            );
+            buf.put(cx + ROUND_SIN[i] * radius).put(cy + ROUND_COS[i] * radius);
          }
       } else {
-         GL11.glVertex2d((double)f3, (double)f4);
+         buf.put((double)f3).put((double)f4);
       }
 
       if (flag2) {
+         double cx = (double)(f3 - f5);
+         double cy = (double)(f2 + f5);
          for (int j = 90; j <= 180; j += n) {
-            GL11.glVertex2d(
-               (double)(f3 - f5) + Math.sin(Math.toRadians((double)j)) * (double)f5,
-               (double)(f2 + f5) + Math.cos(Math.toRadians((double)j)) * (double)f5
-            );
+            buf.put(cx + ROUND_SIN[j] * radius).put(cy + ROUND_COS[j] * radius);
          }
       } else {
-         GL11.glVertex2d((double)f3, (double)f2);
+         buf.put((double)f3).put((double)f2);
       }
 
       if (flag) {
+         double cx = (double)(f + f5);
+         double cy = (double)(f2 + f5);
          for (int k = 180; k <= 270; k += n) {
-            GL11.glVertex2d(
-               (double)(f + f5) + Math.sin(Math.toRadians((double)k)) * (double)f5,
-               (double)(f2 + f5) + Math.cos(Math.toRadians((double)k)) * (double)f5
-            );
+            buf.put(cx + ROUND_SIN[k] * radius).put(cy + ROUND_COS[k] * radius);
          }
       } else {
-         GL11.glVertex2d((double)f, (double)f2);
+         buf.put((double)f).put((double)f2);
       }
 
       if (flag3) {
+         double cx = (double)(f + f5);
+         double cy = (double)(f4 - f5);
          for (int m = 270; m <= 360; m += n) {
-            GL11.glVertex2d(
-               (double)(f + f5) + Math.sin(Math.toRadians((double)m)) * (double)f5,
-               (double)(f4 - f5) + Math.cos(Math.toRadians((double)m)) * (double)f5
-            );
+            buf.put(cx + ROUND_SIN[m] * radius).put(cy + ROUND_COS[m] * radius);
          }
       } else {
-         GL11.glVertex2d((double)f, (double)f4);
+         buf.put((double)f).put((double)f4);
       }
 
-      GL11.glEnd();
+      buf.flip();
+      GL11.glEnableClientState(32884);
+      GL11.glVertexPointer(2, 0, buf);
+      GL11.glDrawArrays(9, 0, buf.remaining() / 2);
+      GL11.glDisableClientState(32884);
       GL_STATE_SAVER.restoreBlend();
       GL_STATE_SAVER.restoreTexture2D();
+   }
+
+   private static final double[] ROUND_SIN = new double[361];
+   private static final double[] ROUND_COS = new double[361];
+   private static final java.nio.DoubleBuffer ROUND_RECT_VERTICES = org.lwjgl.BufferUtils.createDoubleBuffer((4 * 91 + 4) * 2);
+
+   static {
+      for (int i = 0; i <= 360; i++) {
+         ROUND_SIN[i] = Math.sin(Math.toRadians((double)i));
+         ROUND_COS[i] = Math.cos(Math.toRadians((double)i));
+      }
    }
 
    public static void drawRect2(float f, float f2, float f3, float f4, float f5, float f6, float f7) {

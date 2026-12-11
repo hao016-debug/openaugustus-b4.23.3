@@ -32,8 +32,6 @@ public class Cosmetics extends Module implements TickListener {
    private boolean pendingSyncOnEnable;
    private boolean pendingSyncOnDisable;
    private int lastSyncHash;
-   public final BooleanValue hideCosmeticsOfOtherUsers;
-   public final BooleanValue hintMessageThatRenderingOfCosmeticsCanBeDisabled;
 
    public Cosmetics() {
        super("Cosmetics", "Kosmetische Gegenstände", new Color(0, 244, 231, 255), Categorys.RENDER);
@@ -43,8 +41,6 @@ public class Cosmetics extends Module implements TickListener {
       this.pendingSyncOnEnable = false;
       this.pendingSyncOnDisable = false;
       MoreCosmeticsCore.getInstance().getModelLoader().getModelsByName().forEach((obj, obj2) -> this.registerLocalCosmeticSetting((String)obj, (CosmeticModel)obj2));
-      this.hideCosmeticsOfOtherUsers = new BooleanValue(this, "Hide cosmetics of other users", false);
-      this.hintMessageThatRenderingOfCosmeticsCanBeDisabled = (BooleanValue)new BooleanValue(this, "Hint message that rendering of cosmetics can be disabled", true).withVisibility(() -> this.isCosmeticsHintVisible());
    }
 
    public void onEnable() {
@@ -231,10 +227,6 @@ public class Cosmetics extends Module implements TickListener {
             }
          }
       }
-   }
-
-   private boolean isCosmeticsHintVisible() {
-      return !this.hideCosmeticsOfOtherUsers.getValue();
    }
 
    private void registerLocalCosmeticSetting(String str, CosmeticModel cosmeticModel) {

@@ -491,7 +491,11 @@ public class Ping extends Module implements PacketDelayListener, LoadWorldListen
 
       if (mc.thePlayer != null && ClientManagers.moduleManager.packetHandler.hasQueuedOutgoingPackets() && mc.thePlayer.equals(event.getEntity())) {
          if (this.isPlayerModelEspMode(this.playerESP) && (mc.gameSettings.thirdPersonView != 0 || !this.onlyInThirdPerson.getValue())) {
-            this.renderPlayerModel(event, mc.thePlayer.getServerPos(), this.playerESP.getSelectedValue().equals("PlayerModelArmor"));
+            Vec3 lastPos = mc.thePlayer.getPrevRenderServerPos();
+            Vec3 currentPos = mc.thePlayer.getRenderServerPos();
+
+            Vec3 smoothPos = lastPos.add(currentPos.subtract(lastPos).multiple(mc.timer.renderPartialTicks));
+            this.renderPlayerModel(event, smoothPos, this.playerESP.getSelectedValue().equals("PlayerModelArmor"));
          }
       }
    }

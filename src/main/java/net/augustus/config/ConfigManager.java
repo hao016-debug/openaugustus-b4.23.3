@@ -26,6 +26,7 @@ public class ConfigManager {
    }
 
    public void loadAll() {
+      this.moduleConfigStorage.migrateStoredConfigs();
       ((java.util.List<JsonConfigFile>)CONFIG_FILES).forEach((JsonConfigFile jsonConfigFile) -> {
          if (jsonConfigFile.isAutoManaged()) {
             jsonConfigFile.load();

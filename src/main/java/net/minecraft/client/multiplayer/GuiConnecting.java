@@ -242,9 +242,7 @@ public class GuiConnecting extends GuiScreen {
 
             GuiConnecting.accessNetworkManager(this.guiConnecting).sendPacket(new C00PacketLoginStart(GuiConnecting.getMcForUnknownHost(this.guiConnecting).getSession().getProfile()));
             AccountAuthenticator.recordServerConnection(Minecraft.getMinecraft().session.getUsername(), this.ip + (this.port == 25565 ? "" : ":" + this.port));
-            DiscordRpcManager discordRpcManager = Augustus.getInstance().getDiscordRpcManager();
-            String str2 = "Cheating";
-            discordRpcManager.updatePresence("Maybe cheating on ReifenHD.net", str2);
+            Augustus.getInstance().getDiscordRpcManager().updatePresence("Maybe cheating on " + ip, "Cheating");
             GuiConnecting.addConnectionStatus(ConnectionStatus.WAITING_FOR_RESPONSE);
          } catch (UnknownHostException e) {
             if (GuiConnecting.accessCancel(this.guiConnecting)) {

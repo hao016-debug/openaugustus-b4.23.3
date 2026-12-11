@@ -57,8 +57,30 @@ public class ModuleConfigStorage extends JsonConfigFile {
             return;
          }
 
+         ConfigSchemaMigration.migrate(json);
          this.applyConfigJson(json, str, flag);
       }
+   }
+
+   public int migrateStoredConfigs() {
+      File directory = new File(this.getDirectoryPath(), "configs");
+      File[] files = directory.listFiles(file -> file.isFile() && file.getName().endsWith(".json"));
+      if (files == null) {
+         return 0;
+      }
+
+      int migrated = 0;
+      for (File file : files) {
+         String fileName = file.getName();
+         String configName = fileName.substring(0, fileName.length() - 5);
+         JsonObject json = this.readConfigJson("configs", configName);
+         if (json != null && ConfigSchemaMigration.migrate(json)) {
+            this.writeJsonFile(file, json);
+            migrated++;
+         }
+      }
+
+      return migrated;
    }
 
    public JsonObject buildConfigJson(String str, boolean flag) {

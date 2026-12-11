@@ -2,6 +2,7 @@ package net.minecraft.client.renderer.entity;
 
 import java.awt.Color;
 import net.augustus.utils.render.ShaderRenderPass;
+import net.augustus.utils.render.NameTagBackground;
 import net.augustus.font.IFontRenderer;
 import net.augustus.events.listeners.ShouldRenderEntityListener;
 import net.augustus.ClientManagers;
@@ -477,8 +478,6 @@ public abstract class Render implements IEntityRenderer {
          GlStateManager.disableDepth();
          GlStateManager.enableBlend();
          GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-         Tessellator instance = Tessellator.getInstance();
-         WorldRenderer worldRenderer = instance.getWorldRenderer();
          byte b = 0;
          if (str.equals("deadmau5")) {
             b = -10;
@@ -490,12 +489,7 @@ public abstract class Render implements IEntityRenderer {
          }
 
          GlStateManager.disableTexture2D();
-         worldRenderer.begin(7, DefaultVertexFormats.POSITION_COLOR);
-         worldRenderer.pos((double)(-n2 - 1), (double)(-1 + b), 0.0).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
-         worldRenderer.pos((double)(-n2 - 1), (double)(8 + b), 0.0).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
-         worldRenderer.pos((double)(n2 + 1), (double)(8 + b), 0.0).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
-         worldRenderer.pos((double)(n2 + 1), (double)(-1 + b), 0.0).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
-         instance.draw();
+         NameTagBackground.draw(n2, b);
          if (Config.isShaderPackLoaded()) {
             Shaders.enableTexture2D();
          }

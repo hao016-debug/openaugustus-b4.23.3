@@ -3992,4 +3992,35 @@ public class PlayerUtil implements MC {
       return new double[]{xCoord, yCoord, zCoord, prevPosX, prevPosY, prevPosZ, xCoord2, yCoord2, zCoord2, onGround ? 1.0 : 0.0, isCollidedHorizontally ? 1.0 : 0.0, (double)fallDistance};
    }
 
+   public static double getDistance(AxisAlignedBB box) {
+      return getDistance(mc.thePlayer.getPositionEyes(1.0F), box);
+   }
+
+   public static double getDistance(Vec3 eyes, AxisAlignedBB box) {
+      return Math.sqrt(
+         eyes.squareDistanceTo(
+            MathHelper.clamp_double(eyes.xCoord, box.minX, box.maxX),
+            MathHelper.clamp_double(eyes.yCoord, box.minY, box.maxY),
+            MathHelper.clamp_double(eyes.zCoord, box.minZ, box.maxZ)
+         )
+      );
+   }
+
+   public static int tick(int ticks, int additionalTicks) {
+      int balance = 0;
+
+      for (int i = 0; i < ticks; i++) {
+         try {
+            mc.runTick(0, 0);
+            balance++;
+            if (i == ticks - 1) {
+               balance += additionalTicks;
+            }
+         } catch (Exception ignored) {
+         }
+      }
+
+      return balance;
+   }
+
 }

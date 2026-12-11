@@ -77,15 +77,6 @@ public class CosmeticDataManager implements CosmeticTickListener {
 
    public void applyCosmeticToPlayer(boolean flag, CosmeticModel cosmeticModel, AbstractClientPlayer clientPlayer, float f, float f2, ColorSetting[] colorSettings) {
       ModelData modelData = (ModelData)clientPlayer.getCosmetics().get(cosmeticModel.getId());
-      if (flag
-         && !(clientPlayer instanceof EntityPlayerSP)
-         && (clientPlayer.getCosmetics().size() > 3 || (double)f > 1.5)
-         && System.currentTimeMillis() - lastHintTimestamp > 108000000L
-         && !ClientManagers.moduleManager.cosmetics.hideCosmeticsOfOtherUsers.getValue()
-         && ClientManagers.moduleManager.cosmetics.hintMessageThatRenderingOfCosmeticsCanBeDisabled.getValue()) {
-         ChatUtil.sendChat3("Hint: You can disable rendering of cosmetics. Render -> Cosmetics -> Hide cosmetics of other users");
-         lastHintTimestamp = System.currentTimeMillis();
-      }
 
       if (modelData != null) {
          if (modelData.isActive()) {

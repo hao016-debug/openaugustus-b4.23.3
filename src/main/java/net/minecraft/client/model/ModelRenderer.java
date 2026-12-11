@@ -167,7 +167,12 @@ public class ModelRenderer {
          }
 
          boolean flag = this.scaleX != 1.0F || this.scaleY != 1.0F || this.scaleZ != 1.0F;
-         GlStateManager.translate(this.offsetX, this.offsetY, this.offsetZ);
+         // Translating by zero leaves the matrix as it is: the usual part without an offset skips both calls.
+         boolean hasOffset = this.offsetX != 0.0F || this.offsetY != 0.0F || this.offsetZ != 0.0F;
+         if (hasOffset) {
+            GlStateManager.translate(this.offsetX, this.offsetY, this.offsetZ);
+         }
+
          if (this.rotateAngleX != 0.0F || this.rotateAngleY != 0.0F || this.rotateAngleZ != 0.0F) {
             GlStateManager.pushMatrix();
             GlStateManager.translate(this.rotationPointX * f, this.rotationPointY * f, this.rotationPointZ * f);
@@ -230,7 +235,10 @@ public class ModelRenderer {
             GlStateManager.translate(-this.rotationPointX * f, -this.rotationPointY * f, -this.rotationPointZ * f);
          }
 
-         GlStateManager.translate(-this.offsetX, -this.offsetY, -this.offsetZ);
+         if (hasOffset) {
+            GlStateManager.translate(-this.offsetX, -this.offsetY, -this.offsetZ);
+         }
+
          if (n != 0) {
             GlStateManager.bindTexture(n);
          }

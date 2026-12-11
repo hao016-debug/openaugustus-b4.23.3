@@ -1,12 +1,40 @@
-b4.23.6 Plus sync (05.12.2026):
--improved MoreKB hit timing detection
+b4.23.8 (12.12.2026):
+-added automatic config schema migration for renamed settings
+-migrated TimerRangeV2Fix configs to TimerRangeFix with legacy loading support
+-fixed LegitVelocity FailJump and CheckFallDamage
+-removed the unused TimeManipulation Tolerance setting
+-always rendered cosmetics of other users
+-improved Discord RPC reconnects and real server address display
+
+b4.23.7 (06.12.2026):
+-reworked TimerRangeV3 and TimeManipulation with movement simulation
+-added TimeManipulation Threshold and MaxTargetHurtTime
+-added TimeManipulation snapping and full-hitbox aiming to KillAura TimerRangeFix
+-improved Blur, Shadow, ESP, StorageESP, BedPlates, 2DItems, NameTags, item and text rendering
+-fixed Scaffold diagonal godbridge drifting
+-fixed Ping player model ESP smoothing
+
+b4.23.6 (05.12.2026):
+-added TimerRangeV3
+-added ArrayList RoundFactor
+-renamed KillAura TimerRangeV2Fix to TimerRangeFix and added TimerRangeV3 support
+-added custom HUD images and ArrayList custom font import
+-improved MoreKB hit timing and Discord RPC
 -fixed Scaffold partial-block starts and slab edge aiming
--fixed MotionBlur on NVIDIA and AMD, including perspective switching
--fixed Shadow offset, Tracers crashes and crosshair origin
--added FastLadder Polar mode
+-fixed config selection, client commands, MotionBlur and NoDiscordRPC
+
+b4.23.5 (29.11.2026):
+-fixed Shadow vertical offset
+-fixed Tracers crashes, origin and Blur/Shadow movement
+-removed the main-menu module and setting counters
+
+b4.23.4 (29.11.2026):
+-added ArrayList horizontal padding and FastLadder Polar
+-fixed MotionBlur on NVIDIA and AMD
 -fixed RawMouseInput device detection
--fixed ArrayList FontSize lag
--removed telemetry, IRC, quests, holiday audio and legacy server status code
+-fixed ArrayList FontSize lag and Alt Manager name generation
+-improved loading of older configs
+-removed telemetry, legacy server status, IRC, quests and holiday leftovers
 
 b4.23.3 (04.06.2026):
 -added KBDisplacement module

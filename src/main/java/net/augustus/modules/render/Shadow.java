@@ -221,15 +221,16 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
          GlStateManager.disableAlpha();
          GlStateManager.popMatrix();
          GlStateManager.disableBlend();
-         this.shadowMaskFramebuffer.framebufferClear();
+         this.shadowMaskFramebuffer.bindFramebuffer(true);
+         this.shadowMaskFramebuffer.clearBoundFramebuffer();
          mc.getFramebuffer().bindFramebuffer(false);
          GlStateManager.resetColor();
       }
    }
 
    public void renderBlurPass(int n, int n2, Framebuffer framebuffer, float width, float height) {
-      framebuffer.framebufferClear();
-      framebuffer.bindFramebuffer(false);
+      framebuffer.bindFramebuffer(true);
+      framebuffer.clearBoundFramebuffer();
       String str = "direction";
       GL20.glUniform2f(this.shadowShader.getUniformLocation(str), (float)(1 - n), (float)n);
       GL11.glBindTexture(3553, n2);

@@ -94,10 +94,6 @@ public class PlayerCosmeticRenderer extends AbstractCosmeticRenderer {
          float f5 = 0.0F;
          Augustus.getInstance().getModuleManager().cosmetics.applyPlayerCosmetics(clientPlayer);
          if (clientPlayer.hasCosmetics()) {
-            if (clientPlayer != Minecraft.getMinecraft().thePlayer && Augustus.getInstance().getModuleManager().cosmetics.hideCosmeticsOfOtherUsers.getValue()) {
-               return 0.0F;
-            }
-
             try {
                double d = clientPlayer.prevChasingPosX + (clientPlayer.chasingPosX - clientPlayer.prevChasingPosX) * (double)f4 - (clientPlayer.prevPosX + (clientPlayer.posX - clientPlayer.prevPosX) * (double)f4);
                double d2 = clientPlayer.prevChasingPosY + (clientPlayer.chasingPosY - clientPlayer.prevChasingPosY) * (double)f4 - (clientPlayer.prevPosY + (clientPlayer.posY - clientPlayer.prevPosY) * (double)f4);

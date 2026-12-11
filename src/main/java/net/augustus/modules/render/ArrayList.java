@@ -33,6 +33,9 @@ import net.augustus.settings.DoubleValue;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import org.lwjgl.opengl.GL11;
 
 public class ArrayList extends Module implements GuiScaleListener, RenderListener {
@@ -52,6 +55,7 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
    public final ColorSetting customColor;
    public final BooleanValue backgound;
    public final ColorSetting backgroundColor;
+   public final DoubleValue roundFactor;
    public final BooleanValue line;
    public final DoubleValue lineWidth;
    public final DoubleValue lineGap;
@@ -68,6 +72,11 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
    public final StringValue toggleAnimation2;
    public final DoubleValue animationTime;
    private final GlStateSaver glStateSaver;
+   private static final int MAX_ARC_SEGMENTS = 8;
+   private static final float[][] ARC_COS = new float[MAX_ARC_SEGMENTS + 1][];
+   private static final float[][] ARC_SIN = new float[MAX_ARC_SEGMENTS + 1][];
+   private float[] backgroundRects = new float[64];
+   private final float[] backgroundOutline = new float[8 * (MAX_ARC_SEGMENTS + 3)];
    private DynamicFontUtil customFont;
    private final FontRenderer fontRenderer;
    private boolean animationsEnabled;
@@ -101,6 +110,7 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
       this.backgound.getClass();
       BooleanValue booleanValue3 = backgound2;
       this.backgroundColor = (ColorSetting)colorSetting7.withVisibility(() -> booleanValue3.getValue());
+      this.roundFactor = new DoubleValue(this, "RoundFactor", 0.0, 0.0, 11.0, 0).visibleWhen(() -> this.backgound.getValue());
       this.line = new BooleanValue(this, "Line", false);
       DoubleValue stringValue = new DoubleValue(this, "LineWidth", 3.0, 0.0, 10.0, 0);
       backgound2 = this.line;
@@ -223,6 +233,7 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
          int n2 = (int)Math.max(0.0, this.lineGap.getValue());
          this.needsAnimationReset = false;
          BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+         boolean shadowBehind = BlurShadowManager.isShadowEnabled() && BlurShadowManager.isShadersCompatible();
          BlurShadowManager.submitRenderTask(
             false,
             shaderRenderPass -> {
@@ -246,13 +257,21 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
                GlStateManager.tryBlendFuncSeparate(770, 771, 1, 771);
                if (this.backgound.getValue()) {
                   this.glStateSaver.setTexture2D(false);
+                  int backgroundColorInt = this.backgroundColor.getColorInt(n3);
+                  int passColor = backgroundColorInt;
                   if (shaderRenderPass == ShaderRenderPass.SHADOW) {
-                     RenderUtil.setGlColorWithAlpha(this.blurShadowSettings.resolveShadowColor(this.backgroundColor.getColorInt(n3)), 1.0F);
+                     passColor = this.blurShadowSettings.resolveShadowColor(backgroundColorInt) | 0xFF000000;
+                     RenderUtil.setGlColorWithAlpha(passColor, 1.0F);
                   } else {
-                     RenderUtil.setGlColor(this.backgroundColor.getColorInt(n3));
+                     RenderUtil.setGlColor(backgroundColorInt);
                   }
 
-                  GL11.glBegin(7);
+                  float radius = (float)this.roundFactor.getValue();
+                  boolean rounded = radius >= 0.5F;
+                  int rectCount = 0;
+                  if (!rounded) {
+                     GL11.glBegin(7);
+                  }
 
                   for (Module module2 : (Iterable<Module>)(this.visibleModules)) {
                      int n5 = 0;
@@ -271,12 +290,26 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
                      }
 
                      int n6 = flag ? n : -n;
-                     RenderUtil.emitQuadVertices2D(
-                        (double)(n5 - 3 + n6),
-                        (double)(f2 - (float)value2),
-                        (double)(n5 + (int)module2.getFullDisplayWidth() + 3 + n6),
-                        (double)(f2 + (float)n4 - (float)value2)
-                     );
+                     float x1 = (float)(n5 - 3 + n6);
+                     float y1 = f2 - (float)value2;
+                     float x2 = (float)(n5 + (int)module2.getFullDisplayWidth() + 3 + n6);
+                     float y2 = f2 + (float)n4 - (float)value2;
+                     if (rounded) {
+                        if (x2 > x1 && y2 > y1) {
+                           if (this.backgroundRects.length < (rectCount + 1) * 4) {
+                              this.backgroundRects = Arrays.copyOf(this.backgroundRects, this.backgroundRects.length * 2);
+                           }
+
+                           int offset = rectCount++ * 4;
+                           this.backgroundRects[offset] = x1;
+                           this.backgroundRects[offset + 1] = y1;
+                           this.backgroundRects[offset + 2] = x2;
+                           this.backgroundRects[offset + 3] = y2;
+                        }
+                     } else {
+                        RenderUtil.emitQuadVertices2D((double)x1, (double)y1, (double)x2, (double)y2);
+                     }
+
                      if (this.animationsEnabled) {
                         f2 = module2.toggleAnimation.updateY();
                      }
@@ -284,7 +317,21 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
                      f2 += (float)n4;
                   }
 
-                  GL11.glEnd();
+                  if (rounded) {
+                     float unitsPerPixel = flag2 ? (float)(1.0 / this.scale.getValue()) : 1.0F;
+                     this.drawRoundedBackground(
+                        rectCount,
+                        radius,
+                        passColor,
+                        unitsPerPixel,
+                        n > 0,
+                        flag,
+                        shaderRenderPass == ShaderRenderPass.NONE && !shadowBehind
+                     );
+                  } else {
+                     GL11.glEnd();
+                  }
+
                   this.glStateSaver.restoreTexture2D();
                }
 
@@ -521,6 +568,214 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
 
    private boolean isCustomSuffixVisible() {
       return this.suffix.getSelectedValue().equals("Custom");
+   }
+
+   static {
+      for (int segments = 1; segments <= MAX_ARC_SEGMENTS; segments++) {
+         ARC_COS[segments] = new float[segments + 1];
+         ARC_SIN[segments] = new float[segments + 1];
+
+         for (int k = 0; k <= segments; k++) {
+            double angle = Math.PI / 2.0 * (double)k / (double)segments;
+            ARC_COS[segments][k] = (float)Math.cos(angle);
+            ARC_SIN[segments][k] = (float)Math.sin(angle);
+         }
+      }
+   }
+
+   private void drawRoundedBackground(
+      int count, float radius, int color, float unitsPerPixel, boolean lineShown, boolean leftSide, boolean antialias
+   ) {
+      if (count == 0) {
+         return;
+      }
+
+      float red = (float)(color >> 16 & 0xFF) / 255.0F;
+      float green = (float)(color >> 8 & 0xFF) / 255.0F;
+      float blue = (float)(color & 0xFF) / 255.0F;
+      float alpha = (float)(color >>> 24) / 255.0F;
+      float[] rects = this.backgroundRects;
+      Tessellator tessellator = Tessellator.getInstance();
+      WorldRenderer buffer = tessellator.getWorldRenderer();
+      buffer.begin(4, DefaultVertexFormats.POSITION_COLOR);
+
+      for (int i = 0; i < count; i++) {
+         int offset = i * 4;
+         float x1 = rects[offset];
+         float y1 = rects[offset + 1];
+         float x2 = rects[offset + 2];
+         float y2 = rects[offset + 3];
+         boolean above = i > 0 && Math.abs(rects[offset - 1] - y1) < 0.5F;
+         boolean below = i + 1 < count && Math.abs(rects[offset + 5] - y2) < 0.5F;
+         float max = Math.min(radius, Math.min(x2 - x1, y2 - y1) / 2.0F);
+         float topLeft = cornerRadius(above ? rects[offset - 4] - x1 : max, max);
+         float topRight = cornerRadius(above ? x2 - rects[offset - 2] : max, max);
+         float bottomLeft = cornerRadius(below ? rects[offset + 4] - x1 : max, max);
+         float bottomRight = cornerRadius(below ? x2 - rects[offset + 6] : max, max);
+         if (lineShown) {
+            if (leftSide) {
+               topLeft = 0.0F;
+               bottomLeft = 0.0F;
+            } else {
+               topRight = 0.0F;
+               bottomRight = 0.0F;
+            }
+         }
+
+         this.emitRoundedRect(buffer, x1, y1, x2, y2, topLeft, topRight, bottomRight, bottomLeft, unitsPerPixel, antialias, red, green, blue, alpha);
+      }
+
+      this.glStateSaver.setAlpha(false);
+      this.glStateSaver.setCull(false);
+      GlStateManager.shadeModel(7425);
+      tessellator.draw();
+      GlStateManager.shadeModel(7424);
+      this.glStateSaver.restoreCull();
+      this.glStateSaver.restoreAlpha();
+      GlStateManager.resetColor();
+   }
+
+   private static float cornerRadius(float protrusion, float max) {
+      return protrusion < 0.5F ? 0.0F : Math.min(protrusion, max);
+   }
+
+   private void emitRoundedRect(
+      WorldRenderer buffer,
+      float x1,
+      float y1,
+      float x2,
+      float y2,
+      float topLeft,
+      float topRight,
+      float bottomRight,
+      float bottomLeft,
+      float feather,
+      boolean antialias,
+      float red,
+      float green,
+      float blue,
+      float alpha
+   ) {
+      float[] outline = this.backgroundOutline;
+      float inset = antialias ? feather * 0.5F : 0.0F;
+      int length = appendCorner(outline, 0, x1 + topLeft, y1 + topLeft, topLeft, 0, x1, y1, feather, inset);
+      length = appendCorner(outline, length, x2 - topRight, y1 + topRight, topRight, 1, x2, y1, feather, inset);
+      length = appendCorner(outline, length, x2 - bottomRight, y2 - bottomRight, bottomRight, 2, x2, y2, feather, inset);
+      length = appendCorner(outline, length, x1 + bottomLeft, y2 - bottomLeft, bottomLeft, 3, x1, y2, feather, inset);
+      double centerX = (double)((x1 + x2) * 0.5F);
+      double centerY = (double)((y1 + y2) * 0.5F);
+      int points = length / 2;
+
+      for (int i = 0; i < points; i++) {
+         int next = (i + 1) % points * 2;
+         buffer.pos(centerX, centerY, 0.0).color(red, green, blue, alpha).endVertex();
+         buffer.pos((double)outline[i * 2], (double)outline[i * 2 + 1], 0.0).color(red, green, blue, alpha).endVertex();
+         buffer.pos((double)outline[next], (double)outline[next + 1], 0.0).color(red, green, blue, alpha).endVertex();
+      }
+
+      if (antialias) {
+         emitCornerFeather(buffer, x1 + topLeft, y1 + topLeft, topLeft, 0, feather, red, green, blue, alpha);
+         emitCornerFeather(buffer, x2 - topRight, y1 + topRight, topRight, 1, feather, red, green, blue, alpha);
+         emitCornerFeather(buffer, x2 - bottomRight, y2 - bottomRight, bottomRight, 2, feather, red, green, blue, alpha);
+         emitCornerFeather(buffer, x1 + bottomLeft, y2 - bottomLeft, bottomLeft, 3, feather, red, green, blue, alpha);
+      }
+   }
+
+   private static int arcSegments(float radius, float unitsPerPixel) {
+      return Math.max(2, Math.min(MAX_ARC_SEGMENTS, (int)Math.ceil((double)(radius / unitsPerPixel / 1.5F))));
+   }
+
+   private static float arcX(int corner, float cos, float sin) {
+      return corner == 0 ? -cos : (corner == 1 ? sin : (corner == 2 ? cos : -sin));
+   }
+
+   private static float arcY(int corner, float cos, float sin) {
+      return corner == 0 ? -sin : (corner == 1 ? -cos : (corner == 2 ? sin : cos));
+   }
+
+   private static int appendCorner(
+      float[] outline,
+      int length,
+      float centerX,
+      float centerY,
+      float radius,
+      int corner,
+      float x,
+      float y,
+      float unitsPerPixel,
+      float inset
+   ) {
+      if (radius <= 0.0F) {
+         outline[length] = x;
+         outline[length + 1] = y;
+         return length + 2;
+      }
+
+      int segments = arcSegments(radius, unitsPerPixel);
+      float[] cos = ARC_COS[segments];
+      float[] sin = ARC_SIN[segments];
+      float inner = Math.max(0.0F, radius - inset);
+      if (inset > 0.0F) {
+         outline[length++] = centerX + arcX(corner, cos[0], sin[0]) * radius;
+         outline[length++] = centerY + arcY(corner, cos[0], sin[0]) * radius;
+      }
+
+      for (int k = 0; k <= segments; k++) {
+         outline[length++] = centerX + arcX(corner, cos[k], sin[k]) * inner;
+         outline[length++] = centerY + arcY(corner, cos[k], sin[k]) * inner;
+      }
+
+      if (inset > 0.0F) {
+         outline[length++] = centerX + arcX(corner, cos[segments], sin[segments]) * radius;
+         outline[length++] = centerY + arcY(corner, cos[segments], sin[segments]) * radius;
+      }
+
+      return length;
+   }
+
+   private static void emitCornerFeather(
+      WorldRenderer buffer,
+      float centerX,
+      float centerY,
+      float radius,
+      int corner,
+      float feather,
+      float red,
+      float green,
+      float blue,
+      float alpha
+   ) {
+      if (radius <= 0.0F) {
+         return;
+      }
+
+      int segments = arcSegments(radius, feather);
+      float[] cos = ARC_COS[segments];
+      float[] sin = ARC_SIN[segments];
+      float half = feather * 0.5F;
+      float innerRadius = Math.max(0.0F, radius - half);
+      float outer = radius + half;
+
+      for (int k = 0; k < segments; k++) {
+         float dx0 = arcX(corner, cos[k], sin[k]);
+         float dy0 = arcY(corner, cos[k], sin[k]);
+         float dx1 = arcX(corner, cos[k + 1], sin[k + 1]);
+         float dy1 = arcY(corner, cos[k + 1], sin[k + 1]);
+         double innerX0 = (double)(centerX + dx0 * innerRadius);
+         double innerY0 = (double)(centerY + dy0 * innerRadius);
+         double innerX1 = (double)(centerX + dx1 * innerRadius);
+         double innerY1 = (double)(centerY + dy1 * innerRadius);
+         double outerX0 = (double)(centerX + dx0 * outer);
+         double outerY0 = (double)(centerY + dy0 * outer);
+         double outerX1 = (double)(centerX + dx1 * outer);
+         double outerY1 = (double)(centerY + dy1 * outer);
+         buffer.pos(innerX0, innerY0, 0.0).color(red, green, blue, alpha).endVertex();
+         buffer.pos(outerX0, outerY0, 0.0).color(red, green, blue, 0.0F).endVertex();
+         buffer.pos(outerX1, outerY1, 0.0).color(red, green, blue, 0.0F).endVertex();
+         buffer.pos(innerX0, innerY0, 0.0).color(red, green, blue, alpha).endVertex();
+         buffer.pos(outerX1, outerY1, 0.0).color(red, green, blue, 0.0F).endVertex();
+         buffer.pos(innerX1, innerY1, 0.0).color(red, green, blue, alpha).endVertex();
+      }
    }
 
 

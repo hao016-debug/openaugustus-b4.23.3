@@ -71,25 +71,19 @@ public class LegitVelocityMode extends VelocityMode implements MoveInputListener
       double d12 = 100.0;
       this.dynamicChance = intervalNoiseSetting.withInterval(0.0, d12, d11, d10, (byte)1).visibleWhen(() -> this.isDynamicChanceVisible());
       this.legitJumpFailGroup = (SettingGroup)new SettingGroup(this.parentModule, "LegitJumpFailGroup", this.modeSetting).visibleWhen(() -> this.isSelected()).withDisplayName("Fail Jump");
-      this.legitFailJump = (BooleanValue)((BooleanValue)new BooleanValue(this.parentModule, "LegitFailJump", false, this.legitJumpFailGroup).withVisibility(() -> this.isSelected())).withDisplayName("Fail jump");
+      this.legitFailJump = (BooleanValue) new BooleanValue(this.parentModule, "LegitFailJump", false, this.legitJumpFailGroup).withVisibility(() -> this.isSelected()).withDisplayName("Fail jump");
       RandomizedRangeSettings randomizedRangeSettings5 = new RandomizedRangeSettings(this.parentModule, "FailJumpDelay", 10.0, 20.0, 0.0, 100.0, 0, this.legitJumpFailGroup);
-      BooleanValue legitFailJump2 = this.legitFailJump;
-      this.legitFailJump.getClass();
-      this.failJumpDelay = (RandomizedRangeSettings)randomizedRangeSettings5.withVisibility(() -> legitFailJump2.getValue());
+      this.failJumpDelay = (RandomizedRangeSettings)randomizedRangeSettings5.withVisibility(this.legitFailJump::getValue);
       RandomizedRangeSettings randomizedRangeSettings6 = (new RandomizedRangeSettings(this.parentModule, "In reach distance", 3.0, 3.0, 2.0, 4.0, 2, this.legitJumpFailGroup)).withoutNotInARow();
-      BooleanValue legitFailJump3 = this.legitFailJump;
-      this.legitFailJump.getClass();
-      this.inReachDistance = (RandomizedRangeSettings)randomizedRangeSettings6.withVisibility(() -> legitFailJump3.getValue());
+      this.inReachDistance = (RandomizedRangeSettings)randomizedRangeSettings6.withVisibility(this.legitFailJump::getValue);
       RandomizedRangeSettings randomizedRangeSettings7 = new RandomizedRangeSettings(this.parentModule, "Target in reach tick offset", 0.0, 0.0, 0.0, 20.0, 0, this.legitJumpFailGroup);
-      BooleanValue legitFailJump4 = this.legitFailJump;
-      this.legitFailJump.getClass();
-      this.targetInReachTickOffset = (RandomizedRangeSettings)randomizedRangeSettings7.withVisibility(() -> legitFailJump4.getValue());
-      this.checkFallDamageLegit = (BooleanValue)((BooleanValue)new BooleanValue(this.parentModule, "CheckFallDamageLegit", true, this.modeSetting).withDisplayName("CheckFallDamage")).withVisibility(() -> this.isSelected());
+      this.targetInReachTickOffset = (RandomizedRangeSettings)randomizedRangeSettings7.withVisibility(this.legitFailJump::getValue);
+      this.checkFallDamageLegit = (BooleanValue) new BooleanValue(this.parentModule, "CheckFallDamageLegit", true, this.modeSetting).withDisplayName("CheckFallDamage").withVisibility(() -> this.isSelected());
       this.fallDistanceLegit = new DoubleValue(this.parentModule, "FallDistanceLegit", 3.0, 1.0, 10.0, 2, this.modeSetting).named("FallDistance").visibleWhen(() -> this.isFallDistanceVisible());
       this.fallDistanceBufferSizeLegit = new DoubleValue(this.parentModule, "FallDistanceBufferSizeLegit", 2.0, 1.0, 5.0, 0, this.modeSetting).named("FallDistanceBufferSize").visibleWhen(() -> this.isFallDistanceBufferVisible());
-      this.notWhileSpeedLegit = (BooleanValue)((BooleanValue)new BooleanValue(this.parentModule, "NotWhileSpeedLegit", true, this.modeSetting).withDisplayName("NotWhileSpeed")).withVisibility(() -> this.isSelected());
-      this.notWhileJumpBoostLegit = (BooleanValue)((BooleanValue)new BooleanValue(this.parentModule, "NotWhileJumpBoostLegit", true, this.modeSetting).withDisplayName("NotWhileJumpBoost")).withVisibility(() -> this.isSelected());
-      this.debug = (BooleanValue)((BooleanValue)new BooleanValue(this.parentModule, "Debug", false, this.modeSetting).withDisplayName("Debug")).withVisibility(() -> this.isSelected());
+      this.notWhileSpeedLegit = (BooleanValue) new BooleanValue(this.parentModule, "NotWhileSpeedLegit", true, this.modeSetting).withDisplayName("NotWhileSpeed").withVisibility(() -> this.isSelected());
+      this.notWhileJumpBoostLegit = (BooleanValue) new BooleanValue(this.parentModule, "NotWhileJumpBoostLegit", true, this.modeSetting).withDisplayName("NotWhileJumpBoost").withVisibility(() -> this.isSelected());
+      this.debug = (BooleanValue) new BooleanValue(this.parentModule, "Debug", false, this.modeSetting).withDisplayName("Debug").withVisibility(() -> this.isSelected());
       this.hitsSinceLastJump = 0;
       this.targetInReachTicks = 0;
       this.successfulJumpCount = 0;
@@ -128,14 +122,10 @@ public class LegitVelocityMode extends VelocityMode implements MoveInputListener
 
       this.tickCounter.increment();
       if (!this.canApplyVelocity()) {
-         double fallDistance = (double)mc.thePlayer.fallDistance;
-         this.fallDistanceHistory.add(fallDistance);
+         this.fallDistanceHistory.add(mc.thePlayer.fallDistance);
       } else {
-         if (this.debug.getValue()
-            && !mc.thePlayer.onGround
-            && mc.thePlayer.hurtTime >= 9
-            && (!this.checkFallDamageLegit.getValue() || this.fallDistanceHistory.max() < this.fallDistanceLegit.getValue())) {
-            ((Velocity)this.parentModule).sendChatMessage2("Currently in air, not jumping even though i got hit tE=" + mc.thePlayer.ticksExisted);
+         if (this.debug.getValue() && !mc.thePlayer.onGround && mc.thePlayer.hurtTime >= 9 && (!this.checkFallDamageLegit.getValue() || this.fallDistanceHistory.max() < this.fallDistanceLegit.getValue())) {
+            this.parentModule.sendChatMessage2("Currently in air, not jumping even though i got hit tE=" + mc.thePlayer.ticksExisted);
          }
 
          if (this.canPerformLegitJump()) {
@@ -143,7 +133,7 @@ public class LegitVelocityMode extends VelocityMode implements MoveInputListener
                if (this.shouldJumpThisHit()) {
                   this.successfulJumpCount++;
                   if (this.debug.getValue()) {
-                     ((Velocity)this.parentModule).sendChatMessage2("Jumped! tE=" + mc.thePlayer.ticksExisted);
+                     this.parentModule.sendChatMessage2("Jumped! tE=" + mc.thePlayer.ticksExisted);
                   }
 
                   event.setJump(true);
@@ -153,18 +143,18 @@ public class LegitVelocityMode extends VelocityMode implements MoveInputListener
                }
 
                if (this.debug.getValue()) {
-                  ((Velocity)this.parentModule).sendChatMessage2("No jump because of randomization tE=" + mc.thePlayer.ticksExisted);
+                  this.parentModule.sendChatMessage2("No jump because of randomization tE=" + mc.thePlayer.ticksExisted);
                }
 
                this.hitsSinceLastJump++;
-            } else if (mc.thePlayer.hurtTime == 0) {
+            } else if (mc.thePlayer.hurtTime == 0 && legitFailJump.getValue()) {
                if (CombatTargetUtil.getActiveTarget() != null) {
                   EntityLivingBase activeTarget = CombatTargetUtil.getActiveTarget();
                   if (RotationUtil.getNearestPointFromEntity(activeTarget, mc.thePlayer).distanceTo(activeTarget.getPositionEyes(1.0F)) <= this.inReachDistance.getLastValue()) {
                      this.targetInReachTicks++;
                      if (this.targetInReachTicks >= this.targetInReachTickOffset.getLastIntValue() && this.failJumpDelay.getLastIntValue() <= this.successfulJumpCount) {
                         if (this.debug.getValue()) {
-                           ((Velocity)this.parentModule).sendChatMessage2("Jumping too early... tE=" + mc.thePlayer.ticksExisted);
+                           this.parentModule.sendChatMessage2("Jumping too early... tE=" + mc.thePlayer.ticksExisted);
                         }
 
                         this.successfulJumpCount = 0;
@@ -182,8 +172,7 @@ public class LegitVelocityMode extends VelocityMode implements MoveInputListener
             this.targetInReachTicks = 0;
          }
 
-         double fallDistance2 = (double)mc.thePlayer.fallDistance;
-         this.fallDistanceHistory.add(fallDistance2);
+         this.fallDistanceHistory.add(mc.thePlayer.fallDistance);
       }
    }
 

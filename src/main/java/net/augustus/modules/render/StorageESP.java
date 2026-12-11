@@ -255,6 +255,7 @@ public class StorageESP extends Module implements RenderListener, TickListener, 
 
          if (StorageEspRenderModeOption.REAL_2D.isSelected() || StorageEspRenderModeOption.CORNER.isSelected()) {
             ScaledResolution sr = new ScaledResolution(mc);
+            ProjectionUtil.updateMatrices();
 
             for (TileEntity tileEntity : (Iterable<TileEntity>)(this.visibleTileEntities)) {
                AxisAlignedBB selectedBoundingBox = tileEntity.getBlockType().getSelectedBoundingBox(mc.theWorld, tileEntity.getPos());
@@ -271,7 +272,7 @@ public class StorageESP extends Module implements RenderListener, TickListener, 
                   }
                }
 
-               this.projectedTileBounds.put(tileEntity, ProjectionUtil.projectBoundingBox(selectedBoundingBox, sr));
+               this.projectedTileBounds.put(tileEntity, ProjectionUtil.projectBoundingBoxCached(selectedBoundingBox, sr));
             }
          }
       }

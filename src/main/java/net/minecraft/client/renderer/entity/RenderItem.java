@@ -16,6 +16,8 @@ import net.augustus.settings.options.CustomGlintFakeEnchantOption;
 import net.augustus.settings.options.ShadowItemOption;
 import net.augustus.settings.options.BlurItemOption;
 import net.augustus.utils.render.BlurShadowManager;
+import net.augustus.utils.render.ItemModelListCache;
+import net.optifine.SmartAnimations;
 import net.augustus.Augustus;
 import net.augustus.events.listeners.ItemGlintListener;
 import net.minecraft.block.Block;
@@ -78,6 +80,7 @@ public class RenderItem implements IResourceManagerReloadListener {
    public ModelManager modelManager = null;
    private boolean renderModelHasEmissive = false;
    private boolean renderModelEmissive = false;
+   private final ItemModelListCache modelListCache = new ItemModelListCache();
 
    public void renderItemModelTransform(ItemStack stack, IBakedModel bakedModel, ItemCameraTransforms.TransformType transformType) {
       this.textureManager.bindTexture(TextureMap.locationBlocksTexture);
@@ -159,19 +162,38 @@ public class RenderItem implements IResourceManagerReloadListener {
          BakedQuad bakedQuad = (BakedQuad)list.get(n2);
          int n3 = n;
          if (flag && bakedQuad.hasTintIndex()) {
-            n3 = stack.getItem().getColorFromItemStack(stack, bakedQuad.getTintIndex());
-            if (Config.isCustomColors()) {
-               n3 = CustomColors.getColorFromItemStack(stack, bakedQuad.getTintIndex(), n3);
-            }
-
-            if (EntityRenderer.anaglyphEnable) {
-               n3 = TextureUtil.anaglyphColor(n3);
-            }
-
-            n3 |= -16777216;
+            n3 = tintColor(stack, bakedQuad.getTintIndex());
          }
 
          this.renderQuad(worldRenderer, bakedQuad, n3);
+      }
+   }
+
+   /** The colour a quad with this tint index gets from the item stack. */
+   private static int tintColor(ItemStack stack, int tintIndex) {
+      int color = stack.getItem().getColorFromItemStack(stack, tintIndex);
+      if (Config.isCustomColors()) {
+         color = CustomColors.getColorFromItemStack(stack, tintIndex, color);
+      }
+
+      if (EntityRenderer.anaglyphEnable) {
+         color = TextureUtil.anaglyphColor(color);
+      }
+
+      return color | -16777216;
+   }
+
+   /** Folds the colours renderQuads will use for this draw into a display-list key. */
+   private static long modelListKey(ItemModelListCache.Entry entry, int color, ItemStack stack) {
+      int[] tintIndices = entry.tintIndices;
+      if (color != -1 || stack == null || tintIndices.length == 0) {
+         return ItemModelListCache.uniformKey(color);
+      } else if (tintIndices.length > 2) {
+         return ItemModelListCache.NO_KEY;
+      } else {
+         int color0 = tintColor(stack, tintIndices[0]);
+         int color1 = tintIndices.length > 1 ? tintColor(stack, tintIndices[1]) : -1;
+         return color0 == -1 && color1 == -1 ? ItemModelListCache.uniformKey(-1) : ItemModelListCache.tintKey(color0, color1);
       }
    }
 
@@ -358,6 +380,44 @@ public class RenderItem implements IResourceManagerReloadListener {
       WorldRenderer worldRenderer = instance.getWorldRenderer();
       boolean isBound = Minecraft.getMinecraft().getTextureMapBlocks().isBound();
       boolean flag = Config.isMultiTexture() && isBound;
+      // A model always produces the same vertices for the same colours: replay them from a display list instead of re-tessellating.
+      ItemModelListCache.Entry cached = null;
+      int compileList = 0;
+      long now = 0L;
+      long cacheKey = ItemModelListCache.NO_KEY;
+      if (!flag && !this.renderModelEmissive && !Config.isShaderPackLoaded()) {
+         cached = this.modelListCache.get(bakedModel);
+         if (!cached.empty) {
+            cacheKey = modelListKey(cached, n, stack);
+         }
+
+         if (cacheKey == ItemModelListCache.NO_KEY) {
+            cached = null;
+         } else {
+            now = System.nanoTime();
+            int list = this.modelListCache.find(cached, cacheKey, now);
+            if (list != 0) {
+               if (cached.animatedSprites != null && SmartAnimations.isActive()) {
+                  SmartAnimations.spritesRendered(cached.animatedSprites);
+               }
+
+               if (cached.emissive) {
+                  this.renderModelHasEmissive = true;
+               }
+
+               // A list sets the current colour, normal and texture coordinates for every vertex; a vertex-array draw leaves them alone.
+               GL11.glPushAttrib(GL11.GL_CURRENT_BIT);
+               GL11.glCallList(list);
+               GL11.glPopAttrib();
+               // WorldVertexBufferUploader does the same after a draw with a colour array.
+               GlStateManager.resetColor();
+               return;
+            }
+
+            compileList = this.modelListCache.beginCompile(cached, cacheKey, now);
+         }
+      }
+
       if (flag) {
          worldRenderer.setBlockLayer(EnumWorldBlockLayer.SOLID);
       }
@@ -369,7 +429,19 @@ public class RenderItem implements IResourceManagerReloadListener {
       }
 
       this.renderQuads(worldRenderer, bakedModel.getGeneralQuads(), n, stack);
-      instance.draw();
+      if (compileList != 0) {
+         // Only the draw itself is recorded; the client-state calls around it are never part of a list.
+         GL11.glNewList(compileList, GL11.GL_COMPILE);
+         instance.draw();
+         GL11.glEndList();
+         GL11.glPushAttrib(GL11.GL_CURRENT_BIT);
+         GL11.glCallList(compileList);
+         GL11.glPopAttrib();
+         this.modelListCache.finishCompile(cached, cacheKey, compileList, now);
+      } else {
+         instance.draw();
+      }
+
       if (flag) {
          worldRenderer.setBlockLayer((EnumWorldBlockLayer)null);
          GlStateManager.bindCurrentTexture();
@@ -400,6 +472,7 @@ public class RenderItem implements IResourceManagerReloadListener {
    @Override
    public void onResourceManagerReload(IResourceManager resourceManager) {
       this.itemModelMesher.rebuildCache();
+      this.modelListCache.clear();
    }
 
    public void renderItem(ItemStack stack, IBakedModel bakedModel, boolean flag, boolean flag2, boolean flag3) {

@@ -11,7 +11,8 @@ public class SeparableBlurPass implements BlurPass, MC {
 
    public void applyMaskedBlur(Framebuffer framebuffer, Framebuffer framebuffer2, int n) {
       if (this.blurShader != null) {
-         this.intermediateFramebuffer.framebufferClear();
+         this.intermediateFramebuffer.bindFramebuffer(true);
+         this.intermediateFramebuffer.clearBoundFramebuffer();
          float f = (float)n;
          BlurPassDirection horizontal = BlurPassDirection.HORIZONTAL;
          this.renderDirectionalPass(f, this.intermediateFramebuffer, framebuffer, horizontal, framebuffer2, true);

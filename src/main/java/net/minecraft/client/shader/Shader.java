@@ -61,8 +61,8 @@ public class Shader {
       Minecraft minecraft = Minecraft.getMinecraft();
       this.manager.getShaderUniformOrDefault("ScreenSize").set((float)minecraft.displayWidth, (float)minecraft.displayHeight);
       this.manager.useShader();
-      this.framebufferOut.framebufferClear();
-      this.framebufferOut.bindFramebuffer(false);
+      this.framebufferOut.bindFramebuffer(true);
+      this.framebufferOut.clearBoundFramebuffer();
       GlStateManager.depthMask(false);
       GlStateManager.colorMask(true, true, true, true);
       Tessellator instance = Tessellator.getInstance();

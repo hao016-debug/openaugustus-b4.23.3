@@ -18,6 +18,7 @@ import net.augustus.font.IFontRenderer;
 import net.augustus.ClientManagers;
 import net.augustus.Augustus;
 import net.augustus.render.optimization.RenderOptimizationState;
+import net.augustus.utils.render.TextListCache;
 import net.augustus.utils.interfaces.MC;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
@@ -69,6 +70,9 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
    private float[] charWidth = new float[256];
    private boolean blend = false;
    private GlBlendState oldBlendState = new GlBlendState();
+   private final TextListCache listCache = new TextListCache();
+   // Set while a string is built when its commands differ from draw to draw (obfuscated text picks random glyphs).
+   private boolean listDynamic;
    private Pattern serverIpPattern;
    private Pattern customDomainPattern;
    private Pattern altDomainPattern;
@@ -343,6 +347,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
          } else {
             int n2 = getAsciiIndex(ch);
             if (this.randomStyle && n2 != -1) {
+               this.listDynamic = true;
                int charWidth2 = this.getCharWidth(ch);
 
                char ch2;
@@ -579,6 +584,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
          } else {
             int n2 = getAsciiIndex(ch);
             if (this.randomStyle && n2 != -1) {
+               this.listDynamic = true;
                int charWidth2 = this.getCharWidth(ch);
 
                char ch2;
@@ -776,6 +782,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
 
       this.readFontTexture();
       this.readGlyphSizes();
+      this.listCache.clear();
    }
 
    private void renderSplitString(String str, int n, int n2, int n3, boolean flag) {
@@ -937,6 +944,50 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       }
 
       this.bindTexture(this.locationFontTexture);
+      // A draw with the same inputs issues the same GL commands: they are recorded once and replayed afterwards.
+      TextListCache.Entry cached = null;
+      int recordList = 0;
+      if (str != null && !Config.isShaderPackLoaded()) {
+         cached = this.listCache.get(str, f, f2, n, this.listFlags(flag, flag4), f3, System.nanoTime());
+         if (cached.list != 0) {
+            // A list sets the current colour and texture coordinates for every vertex; a vertex-array draw leaves them alone.
+            GL11.glPushAttrib(GL11.GL_CURRENT_BIT);
+            GL11.glCallList(cached.list);
+            GL11.glPopAttrib();
+            // Like any draw with a colour array, the recorded one leaves the current colour unknown.
+            GlStateManager.resetColor();
+            this.posX = cached.posX;
+            this.posY = cached.posY;
+            this.red = cached.red;
+            this.green = cached.green;
+            this.blue = cached.blue;
+            this.alpha = cached.alpha;
+            this.textColor = cached.textColor;
+            this.randomStyle = cached.randomStyle;
+            this.boldStyle = cached.boldStyle;
+            this.italicStyle = cached.italicStyle;
+            this.underlineStyle = cached.underlineStyle;
+            this.strikethroughStyle = cached.strikethroughStyle;
+            if (this.blend) {
+               GlStateManager.setBlendState(this.oldBlendState);
+            }
+
+            return cached.result;
+         }
+
+         // Glyph textures are loaded by the first, unrecorded draw; text that changes every frame never gets here.
+         if (cached.requests > 1 && !cached.dynamic) {
+            recordList = GL11.glGenLists(1);
+         }
+      }
+
+      this.listDynamic = false;
+      if (recordList != 0) {
+         GL11.glNewList(recordList, GL11.GL_COMPILE_AND_EXECUTE);
+         // A colour call equal to the cached colour would be skipped and missing from the list.
+         GlStateManager.resetColor();
+      }
+
       Tessellator instance = Tessellator.getInstance();
       WorldRenderer worldRenderer = instance.getWorldRenderer();
       worldRenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
@@ -949,11 +1000,64 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       }
 
       instance.draw();
+      if (recordList != 0) {
+         GL11.glEndList();
+      }
+
+      if (cached != null) {
+         if (this.listDynamic) {
+            cached.dynamic = true;
+            if (recordList != 0) {
+               GL11.glDeleteLists(recordList, 1);
+            }
+         } else if (recordList != 0) {
+            cached.list = recordList;
+            cached.result = n2;
+            cached.posX = this.posX;
+            cached.posY = this.posY;
+            cached.red = this.red;
+            cached.green = this.green;
+            cached.blue = this.blue;
+            cached.alpha = this.alpha;
+            cached.textColor = this.textColor;
+            cached.randomStyle = this.randomStyle;
+            cached.boldStyle = this.boldStyle;
+            cached.italicStyle = this.italicStyle;
+            cached.underlineStyle = this.underlineStyle;
+            cached.strikethroughStyle = this.strikethroughStyle;
+         }
+      }
+
       if (this.blend) {
          GlStateManager.setBlendState(this.oldBlendState);
       }
 
       return n2;
+   }
+
+   /** Everything besides the arguments of a draw that decides its GL commands. */
+   private int listFlags(boolean shadow, boolean keepColorCodes) {
+      int flags = shadow ? TextListCache.FLAG_SHADOW : 0;
+      if (!keepColorCodes
+         && ClientManagers.moduleManager.antiStrike.isToggled()
+         && ClientManagers.moduleManager.antiStrike.removeColorCodes.getValue()
+         && Minecraft.getMinecraft().thePlayer != null) {
+         flags |= TextListCache.FLAG_STRIP_COLORS;
+      }
+
+      if (this.unicodeFlag) {
+         flags |= TextListCache.FLAG_UNICODE;
+      }
+
+      if (this.bidiFlag) {
+         flags |= TextListCache.FLAG_BIDI;
+      }
+
+      if (Config.isCustomColors()) {
+         flags |= TextListCache.FLAG_CUSTOM_COLORS;
+      }
+
+      return flags;
    }
 
    public boolean getUnicodeFlag() {

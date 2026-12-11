@@ -101,6 +101,7 @@ public class ConfigFormatV2 implements ModuleConfigCodec {
             ClickGuiScreen.configEditable = flag;
             ClickGuiScreen.protectedConfigCreator = false;
             JsonObject asJsonObject2 = json.get("Configuration").getAsJsonObject();
+            ConfigSchemaMigration.migrate(json);
             ModuleSettingsConfigSection.abstractFeature.deserialize(JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER, asJsonObject2, true, var -> shouldLoadProperty((ConfigProperty)var));
          }
       }
