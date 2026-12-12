@@ -12,10 +12,8 @@ import net.augustus.render.RenderUtil;
 import net.augustus.settings.ColorSetting;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.StringValue;
-import net.minecraft.block.Block;
-import net.minecraft.util.AxisAlignedBB;
+import net.augustus.utils.render.ColorUtil;
 import net.minecraft.util.BlockPos;
-import org.lwjgl.opengl.GL11;
 
 public class PrevFallPos extends Module implements TickListener, RenderListener, LoadWorldListener {
    private final StringValue mode;
@@ -28,7 +26,7 @@ public class PrevFallPos extends Module implements TickListener, RenderListener,
        super("PrevFallPos", "VorherigeFallPosition", new Color(255, 255, 255), Categorys.RENDER);
       this.mode = new StringValue(this, "Mode", "Box", new String[]{"Box", "OtherBox", "Outline"});
       this.outlineWidth = new DoubleValue(this, "Outline-Width", 3.0, 0.5, 5.0, 1)
-         .visibleWhen(() -> this.mode.getSelectedValue().equals("Outline"));
+         .visibleWhen(() -> !this.mode.getSelectedValue().equals("OtherBox"));
       this.fallDistance = new DoubleValue(this, "FallDist", 1.15, 0.0, 5.0, 2);
       this.color = new ColorSetting(this, "Color", new Color(255, 255, 255, 130));
    }
@@ -76,28 +74,17 @@ public class PrevFallPos extends Module implements TickListener, RenderListener,
          return;
       }
 
-      Block block = mc.theWorld.getBlockState(this.fallPos).getBlock();
-      double renderX = mc.getRenderManager().getRenderPosX();
-      double renderY = mc.getRenderManager().getRenderPosY();
-      double renderZ = mc.getRenderManager().getRenderPosZ();
-      AxisAlignedBB box = block.getSelectedBoundingBox(mc.theWorld, this.fallPos)
-         .expand(0.002, 0.002, 0.002)
-         .offset(-renderX, -renderY, -renderZ);
       String selectedMode = this.mode.getSelectedValue();
-      boolean renderFill = !selectedMode.equals("Outline");
-      boolean renderOutline = !selectedMode.equals("OtherBox");
       int colorInt = this.color.getColorInt((byte)0);
+      float width = (float)this.outlineWidth.getValue();
 
       RenderUtil.begin3DRender();
-      if (renderFill) {
-         RenderUtil.setGlColor(colorInt);
-         RenderUtil.drawFilledBox(box);
-      }
-      if (renderOutline) {
-         GL11.glLineWidth((float)this.outlineWidth.getValue());
-         RenderUtil.setGlColor(colorInt);
-         RenderUtil.drawWireframeBox(box);
-         GL11.glLineWidth(1.0F);
+      if (selectedMode.equals("OtherBox")) {
+         RenderUtil.drawBlockEspBox(this.fallPos, colorInt, 0.0F, 0.0F);
+      } else if (selectedMode.equals("Outline")) {
+         RenderUtil.drawBlockEspBox(this.fallPos, ColorUtil.withAlpha(colorInt, 0), ColorUtil.getAlphaFloat(colorInt), width);
+      } else {
+         RenderUtil.drawBlockEspBox(this.fallPos, colorInt, 1.0F, width);
       }
       RenderUtil.end3DRender();
       RenderUtil.resetGlColorState();
