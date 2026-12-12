@@ -16,7 +16,6 @@ import net.augustus.render.RenderUtil;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.ColorSetting;
 import net.augustus.settings.DoubleValue;
-import net.augustus.settings.Setting;
 import net.augustus.utils.render.ColorUtil;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockAir;
@@ -40,14 +39,6 @@ public class Particles extends Module implements AttackEntityListener, TickListe
       this.amount = new DoubleValue(this, "Amount", 10.0, 1.0, 20.0, 0);
       this.physics = new BooleanValue(this, "Physics", true);
       this.color = new ColorSetting(this, "Color", new Color(255, 85, 170, 180)).withRainbowDefault(true);
-      this.enableConfigPersistence();
-   }
-
-   private void enableConfigPersistence() {
-      this.setLoadFromConfig(true);
-      for (Object value : this.getSettings()) {
-         ((Setting)value).setVisualOnly(false);
-      }
    }
 
    @Override

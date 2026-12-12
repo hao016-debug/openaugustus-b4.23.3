@@ -8,7 +8,6 @@ import net.augustus.render.RenderUtil;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.ColorSetting;
 import net.augustus.settings.DoubleValue;
-import net.augustus.settings.Setting;
 import net.augustus.settings.StringValue;
 import net.augustus.settings.TargetSelectionSettings;
 import net.augustus.utils.combat.TargetFilterPresets;
@@ -57,14 +56,6 @@ public class PointerESP extends Module implements RenderListener {
       this.angleSize = new DoubleValue(this, "AngleSize", 50.0, 10.0, 90.0, 0);
       this.radius = new DoubleValue(this, "Radius", 70.0, 10.0, 100.0, 0);
       this.entities = new TargetSelectionSettings(this, TargetFilterPresets.createRenderFilter()).withTargetsDisplayName("Entities");
-      this.enableConfigPersistence();
-   }
-
-   private void enableConfigPersistence() {
-      this.setLoadFromConfig(true);
-      for (Object value : this.getSettings()) {
-         ((Setting)value).setVisualOnly(false);
-      }
    }
 
    @Override

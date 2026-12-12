@@ -12,7 +12,6 @@ import net.augustus.modules.modes.targethud.ModernTargetHudMode;
 import net.augustus.modules.modes.targethud.MinecraftTargetHudMode;
 import net.augustus.modules.modes.targethud.AbstractTargetHudMode;
 import net.augustus.modules.modes.targethud.LiquidGlassTargetHudMode;
-import net.augustus.modules.modes.targethud.TenacityTargetHudMode;
 import net.augustus.render.RenderUtil;
 import net.augustus.render.ProjectionUtil;
 import net.augustus.events.listeners.TickListener;
@@ -43,7 +42,7 @@ public class TargetHud extends Module implements RenderListener, TickListener {
    public TargetHud() {
        super("TargetHud", "Angriffszieloberfläche", new Color(50, 168, 158), Categorys.RENDER);
       BiFunction[] biFunctions = new BiFunction[]{
-         MinecraftTargetHudMode.factory(), ModernTargetHudMode.factory(), LiquidGlassTargetHudMode.factory(), TenacityTargetHudMode.factory()
+         MinecraftTargetHudMode.factory(), ModernTargetHudMode.factory(), LiquidGlassTargetHudMode.factory()
       };
       this.modes = new ModeSetting(this, "Modes", "LiquidGlass", biFunctions);
       this.healthMode = new StringValue(this, "HealthMode", "Entity", new String[]{"Entity", "Scoreboard", "NameTags"});

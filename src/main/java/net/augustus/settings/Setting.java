@@ -196,11 +196,6 @@ public abstract class Setting extends AbstractFeature {
       return this.visualOnly;
    }
 
-   public Setting setVisualOnly(boolean flag) {
-      this.visualOnly = flag;
-      return this;
-   }
-
    public void onGuiClosed() {
    }
 

@@ -28,13 +28,6 @@ public class ModuleSettingsConfigSection extends AbstractFeatureConfigFile {
       super(new AbstractFeature[]{abstractFeature});
    }
 
-   @Override
-   public void deserialize(JsonElement elem) {
-      JsonObject json = (JsonObject)elem;
-      ConfigSchemaMigration.migrate(json);
-      super.deserialize(json);
-   }
-
    private static Boolean isAllowedInReadOnlyConfig(ConfigProperty configProperty) {
       if (configProperty instanceof Module) {
          return true;
