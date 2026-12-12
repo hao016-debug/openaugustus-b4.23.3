@@ -5,6 +5,7 @@ b4.23.8 (12.12.2026):
 -removed the unused TimeManipulation Tolerance setting
 -always rendered cosmetics of other users
 -improved Discord RPC reconnects and real server address display
+-added PrevFallPos render module for predicted landing position
 
 b4.23.7 (06.12.2026):
 -reworked TimerRangeV3 and TimeManipulation with movement simulation

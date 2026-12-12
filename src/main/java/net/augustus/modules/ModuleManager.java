@@ -227,6 +227,7 @@ import net.augustus.modules.render.OldNotification;
 import net.augustus.modules.render.Particle;
 import net.augustus.modules.render.Pathfinder;
 import net.augustus.modules.render.PotionHUD;
+import net.augustus.modules.render.PrevFallPos;
 import net.augustus.modules.render.Projectiles;
 import net.augustus.modules.render.Protector;
 import net.augustus.modules.render.RenderOptimization;
@@ -319,6 +320,7 @@ public class ModuleManager {
    public final Scoreboard scoreboard;
    public final BlockESP blockESP;
    public final BedPlates bedPlates;
+   public final PrevFallPos prevFallPos;
    public final Barriers barriers;
    public final Line line;
    public final Ambiance ambiance;
@@ -576,6 +578,7 @@ public class ModuleManager {
       this.scoreboard = new Scoreboard();
       this.blockESP = new BlockESP();
       this.bedPlates = new BedPlates();
+      this.prevFallPos = new PrevFallPos();
       this.barriers = new Barriers();
       this.line = new Line();
       this.ambiance = new Ambiance();
