@@ -9,7 +9,6 @@ import net.augustus.settings.SettingChangeListener;
 import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.StringValue;
-import net.minecraft.client.settings.GameSettings;
 
 public class FullBright extends Module implements NightVisionListener {
    public final StringValue mode;
@@ -33,7 +32,7 @@ public class FullBright extends Module implements NightVisionListener {
 
    @Override
    public void onDisable() {
-      ((GameSettings)null).gammaSetting = Math.min(this.savedGamma, 1.0F);
+      mc.gameSettings.gammaSetting = Math.min(this.savedGamma, 1.0F);
    }
 
    @Override

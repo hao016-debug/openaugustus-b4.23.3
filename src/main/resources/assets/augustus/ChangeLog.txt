@@ -6,6 +6,8 @@ b4.23.8 (12.12.2026):
 -always rendered cosmetics of other users
 -improved Discord RPC reconnects and real server address display
 -added PrevFallPos render module for predicted landing position
+-added Particles and PointerESP render modules
+-added Tenacity TargetHUD mode with eight target styles
 
 b4.23.7 (06.12.2026):
 -reworked TimerRangeV3 and TimeManipulation with movement simulation
