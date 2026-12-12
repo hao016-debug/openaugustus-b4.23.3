@@ -87,6 +87,5 @@ public class PrevFallPos extends Module implements TickListener, RenderListener,
          RenderUtil.drawBlockEspBox(this.fallPos, colorInt, 1.0F, width);
       }
       RenderUtil.end3DRender();
-      RenderUtil.resetGlColorState();
    }
 }
