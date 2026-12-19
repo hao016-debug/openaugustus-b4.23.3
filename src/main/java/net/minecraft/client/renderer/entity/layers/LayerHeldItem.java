@@ -3,6 +3,7 @@ package net.minecraft.client.renderer.entity.layers;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RendererLivingEntity;
@@ -23,6 +24,11 @@ public class LayerHeldItem implements LayerRenderer {
 
    @Override
    public void doRenderLayer(EntityLivingBase entity, float f, float f2, float f3, float f4, float f5, float f6, float f7) {
+      if (entity instanceof AbstractClientPlayer
+         && net.augustus.ClientManagers.moduleManager.weaponModel.renderThirdPerson(
+            (ModelBiped)this.livingEntityRenderer.getMainModel(), (AbstractClientPlayer)entity, f3)) {
+         return;
+      }
       ItemStack heldItem = entity.getHeldItem();
       if (heldItem != null) {
          GlStateManager.pushMatrix();

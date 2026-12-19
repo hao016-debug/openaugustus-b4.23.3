@@ -340,6 +340,17 @@ public class ItemRenderer {
          this.rotateAroundXAndY(f3, thePlayer.prevRotationYaw + (thePlayer.rotationYaw - thePlayer.prevRotationYaw) * f);
          this.setLightMapFromPlayer(thePlayer);
          this.rotateWithPlayerRotations(thePlayer, f);
+         if (ClientManagers.moduleManager.weaponModel.canRenderFirstPerson(thePlayer)) {
+            GlStateManager.enableRescaleNormal();
+            try {
+               if (ClientManagers.moduleManager.weaponModel.renderFirstPerson(thePlayer, f)) {
+                  return;
+               }
+            } finally {
+               GlStateManager.disableRescaleNormal();
+               RenderHelper.disableStandardItemLighting();
+            }
+         }
          GlStateManager.enableRescaleNormal();
          GlStateManager.pushMatrix();
          if (ClientManagers.moduleManager.customItemPos.isToggled() && ClientManagers.moduleManager.customItemPos.leftHand.getValue()) {

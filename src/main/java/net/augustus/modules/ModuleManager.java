@@ -169,6 +169,7 @@ import net.augustus.modules.render.BlockTraceESP;
 import net.augustus.modules.render.Blur;
 import net.augustus.modules.render.BreakIndicator;
 import net.augustus.modules.render.BrightPlayers;
+import net.augustus.modules.render.WeaponModel;
 import net.augustus.modules.render.CameraNoClip;
 import net.augustus.modules.render.CenteredPotionInventory;
 import net.augustus.modules.render.Chams;
@@ -325,6 +326,7 @@ public class ModuleManager {
    public final PrevFallPos prevFallPos;
    public final Particles particles;
    public final PointerESP pointerESP;
+   public final WeaponModel weaponModel;
    public final Barriers barriers;
    public final Line line;
    public final Ambiance ambiance;
@@ -585,6 +587,7 @@ public class ModuleManager {
       this.prevFallPos = new PrevFallPos();
       this.particles = new Particles();
       this.pointerESP = new PointerESP();
+      this.weaponModel = new WeaponModel();
       this.barriers = new Barriers();
       this.line = new Line();
       this.ambiance = new Ambiance();

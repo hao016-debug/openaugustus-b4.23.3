@@ -105,6 +105,11 @@ public class ModelPlayer extends ModelBiped {
    }
 
    public void render(Entity entity, float f, float f2, float f3, float f4, float f5, float f6, boolean flag) {
+      if (entity instanceof net.minecraft.client.entity.AbstractClientPlayer
+         && ClientManagers.moduleManager.weaponModel.renderPlayerPose(
+            this, (net.minecraft.client.entity.AbstractClientPlayer)entity, f, f2, f3, f4, f5, f6)) {
+         return;
+      }
       if (ClientManagers.moduleManager.modelRenderer.shouldRenderCustomModel(entity)) {
          GlStateManager.pushMatrix();
          GlStateManager.translate(0.0F, 1.5F, 0.0F);

@@ -13,6 +13,10 @@ public class ModelBox {
    public final float posZ2;
    public String boxName;
 
+   public TexturedQuad[] getQuadList() {
+      return this.quadList;
+   }
+
    public ModelBox setBoxName(String str) {
       this.boxName = str;
       return this;
