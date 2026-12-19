@@ -68,6 +68,10 @@ public class BlurShaderRenderer {
    }
 
    public void renderBlurPass(boolean flag, int n) {
+      this.renderBlurPass(flag, n, (RenderRegion)null);
+   }
+
+   public void renderBlurPass(boolean flag, int n, RenderRegion region) {
       if (Display.isActive()) {
          Framebuffer framebuffer = flag ? this.guiMaskFramebuffer : this.hudMaskFramebuffer;
          if (!(flag ? this.guiMaskDirty : this.hudMaskDirty)) {
@@ -81,39 +85,61 @@ public class BlurShaderRenderer {
          }
 
          BlurMode blurMode = BlurMode.fromName(ClientManagers.moduleManager.blur.modesNew.getSelectedValue());
-         GL11.glPushMatrix();
-         this.glStateSaver.setCull(false);
-         this.glStateSaver.setTexture2D(true);
-         this.glStateSaver.setBlend(false);
-         if (blurMode == BlurMode.KAWASE) {
-            Framebuffer framebuffer4 = blurMode.applyBlurToFramebuffer(this.mc.getFramebuffer(), n);
-            this.mc.getFramebuffer().bindFramebuffer(Minecraft.isRunningOnMac);
-            this.cutoutShader.bind();
-            String str = "shapes";
-            this.cutoutShader.bindTextureUniform(str, framebuffer);
-            String str2 = "tex";
-            this.cutoutShader.bindTextureUniform(str2, framebuffer4);
-            float f = (float)framebuffer.framebufferTextureWidth;
-            float f2 = (float)framebuffer.framebufferTextureHeight;
-            String str3 = "resolution";
-            this.cutoutShader.setUniform2f(str3, f, f2);
-            float f4 = (float)framebuffer.framebufferTextureWidth;
-            float f5 = (float)framebuffer.framebufferTextureHeight;
-            float f7 = 0.0F;
-            float f8 = 0.0F;
-            this.cutoutShader.drawQuad(f8, f7, f4, f5);
-            this.cutoutShader.unbind();
-         } else {
-            blurMode.applyMaskedBlur(this.mc.getFramebuffer(), framebuffer, n);
+         boolean scissor = blurMode != BlurMode.KAWASE && region != null && region.canScissor();
+         if (scissor) {
+            int radius = blurMode == BlurMode.GAUSSIAN
+               ? (int)Math.ceil((double)n * 3.0)
+               : Math.max(1, (int)Math.floor((double)n * 0.5));
+            int margin = radius * 2 + 8;
+            int minX = Math.max(0, region.getMinX() - margin);
+            int minY = Math.max(0, region.getMinY() - margin);
+            int maxX = Math.min(this.mc.displayWidth, region.getMaxX() + margin);
+            int maxY = Math.min(this.mc.displayHeight, region.getMaxY() + margin);
+            GL11.glEnable(GL11.GL_SCISSOR_TEST);
+            GL11.glScissor(minX, minY, Math.max(0, maxX - minX), Math.max(0, maxY - minY));
          }
+         try {
+            GL11.glPushMatrix();
+            this.glStateSaver.setCull(false);
+            this.glStateSaver.setTexture2D(true);
+            this.glStateSaver.setBlend(false);
+            if (blurMode == BlurMode.KAWASE) {
+               Framebuffer framebuffer4 = blurMode.applyBlurToFramebuffer(this.mc.getFramebuffer(), n);
+               this.mc.getFramebuffer().bindFramebuffer(Minecraft.isRunningOnMac);
+               this.cutoutShader.bind();
+               String str = "shapes";
+               this.cutoutShader.bindTextureUniform(str, framebuffer);
+               String str2 = "tex";
+               this.cutoutShader.bindTextureUniform(str2, framebuffer4);
+               float f = (float)framebuffer.framebufferTextureWidth;
+               float f2 = (float)framebuffer.framebufferTextureHeight;
+               String str3 = "resolution";
+               this.cutoutShader.setUniform2f(str3, f, f2);
+               float f4 = (float)framebuffer.framebufferTextureWidth;
+               float f5 = (float)framebuffer.framebufferTextureHeight;
+               float f7 = 0.0F;
+               float f8 = 0.0F;
+               this.cutoutShader.drawQuad(f8, f7, f4, f5);
+               this.cutoutShader.unbind();
+            } else {
+               blurMode.applyMaskedBlur(this.mc.getFramebuffer(), framebuffer, n);
+            }
 
-         // Both masks are reset after every blur pass, as before; a mask nothing was drawn into is already clear.
-         this.clearDirtyMasks();
-         this.mc.getFramebuffer().bindFramebuffer(Minecraft.isRunningOnMac);
-         this.glStateSaver.restoreCull();
-         this.glStateSaver.restoreTexture2D();
-         this.glStateSaver.restoreBlend();
-         GL11.glPopMatrix();
+            // Both masks are reset after every blur pass, as before; a mask nothing was drawn into is already clear.
+            if (scissor) {
+               GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            }
+            this.clearDirtyMasks();
+            this.mc.getFramebuffer().bindFramebuffer(Minecraft.isRunningOnMac);
+            this.glStateSaver.restoreCull();
+            this.glStateSaver.restoreTexture2D();
+            this.glStateSaver.restoreBlend();
+            GL11.glPopMatrix();
+         } finally {
+            if (scissor) {
+               GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            }
+         }
       }
    }
 

@@ -17,6 +17,7 @@ public class GlStateSnapshot {
    public boolean[] lightsEnabled = new boolean[8];
    public int colorMaterialMode;
    public boolean alphaTestEnabled;
+   public boolean scissorTestEnabled;
    public int blendSrcRgb;
    public float fogStart;
    public boolean colorMaterialEnabled;
@@ -45,6 +46,7 @@ public class GlStateSnapshot {
    public int depthFunc;
    private float colorBlue;
    private final IntBuffer viewportBuffer;
+   private final IntBuffer scissorBoxBuffer;
    private float colorGreen;
    public int blendDstRgb;
    public boolean fogEnabled;
@@ -311,11 +313,19 @@ public class GlStateSnapshot {
       this.lineSmoothEnabled = GL11.glIsEnabled(2848);
       this.pointSmoothEnabled = GL11.glIsEnabled(2832);
       GL11.glGetInteger(2978, this.viewportBuffer);
+      this.scissorTestEnabled = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+      GL11.glGetInteger(GL11.GL_SCISSOR_BOX, this.scissorBoxBuffer);
    }
 
    public void restore(ShaderRenderPass shaderRenderPass) {
       int n = GL11.glGetInteger(2976);
       GL11.glViewport(this.viewportBuffer.get(0), this.viewportBuffer.get(1), this.viewportBuffer.get(2), this.viewportBuffer.get(3));
+      if (this.scissorTestEnabled) {
+         GL11.glEnable(GL11.GL_SCISSOR_TEST);
+      } else {
+         GL11.glDisable(GL11.GL_SCISSOR_TEST);
+      }
+      GL11.glScissor(this.scissorBoxBuffer.get(0), this.scissorBoxBuffer.get(1), this.scissorBoxBuffer.get(2), this.scissorBoxBuffer.get(3));
       GL11.glMatrixMode(5889);
       GL11.glLoadMatrix(this.projectionMatrix);
       GL11.glMatrixMode(5888);
@@ -412,6 +422,7 @@ public class GlStateSnapshot {
       GlStateManager.shadeModel(this.shadeModel);
 
       for (int j = 0; j < 32; j++) {
+         GlStateManager.setActiveTexture(33984 + j);
          if (this.textureUnitsEnabled[j]) {
             GlStateManager.enableTexture2D(j);
          } else {
@@ -446,6 +457,7 @@ public class GlStateSnapshot {
       this.modelViewMatrix = BufferUtils.createFloatBuffer(16);
       this.projectionMatrix = BufferUtils.createFloatBuffer(16);
       this.viewportBuffer = BufferUtils.createIntBuffer(16);
+      this.scissorBoxBuffer = BufferUtils.createIntBuffer(16);
    }
 
    public static void dumpCurrentGlState(String str, long l) {

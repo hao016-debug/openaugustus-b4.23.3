@@ -5,7 +5,6 @@ import net.augustus.utils.interfaces.MC;
 import net.minecraft.client.shader.Framebuffer;
 
 public class SeparableBlurPass implements BlurPass, MC {
-   private final Framebuffer outputFramebuffer;
    private final Framebuffer intermediateFramebuffer;
    private final ShaderProgram blurShader;
 
@@ -24,13 +23,12 @@ public class SeparableBlurPass implements BlurPass, MC {
 
    public SeparableBlurPass(ShaderProgram shaderProgram) {
        super();
-      this.outputFramebuffer = new ResizableFramebuffer(mc.displayWidth, mc.displayHeight, true);
       this.intermediateFramebuffer = new ResizableFramebuffer(mc.displayWidth, mc.displayHeight, true);
       this.blurShader = shaderProgram;
    }
 
    public Framebuffer applyBlurToFramebuffer(Framebuffer framebuffer, int n) {
-      return this.outputFramebuffer;
+      return framebuffer;
    }
 
    public void renderDirectionalPass(float f, Framebuffer framebuffer, Framebuffer framebuffer2, BlurPassDirection blurPassDirection, Framebuffer framebuffer3, boolean flag) {

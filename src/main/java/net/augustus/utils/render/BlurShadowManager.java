@@ -3,10 +3,13 @@ package net.augustus.utils.render;
 import net.augustus.Augustus;
 import net.augustus.ClientManagers;
 import net.augustus.render.GlStateSnapshot;
+import net.augustus.render.ProjectedBounds2D;
+import net.augustus.render.ProjectionUtil;
 import net.augustus.render.RenderPassTask;
 import net.augustus.utils.ChatUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.entity.Entity;
 import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 
@@ -28,6 +31,10 @@ public final class BlurShadowManager {
    public static final byte STATE_ENABLED = 1;
    private static final BlurShadowRenderQueue hudPostBlurQueue = new BlurShadowRenderQueue();
    private static final BlurShadowRenderQueue guiPostBlurQueue = new BlurShadowRenderQueue();
+   private static final RenderRegion shadowRegion = new RenderRegion();
+   private static final RenderRegion hudBlurRegion = new RenderRegion();
+   private static final RenderRegion guiBlurRegion = new RenderRegion();
+   private static boolean projectionMatricesValid;
 
    public static void endHudComposition() {
       hudCompositionActive = false;
@@ -64,7 +71,81 @@ public final class BlurShadowManager {
    }
 
    public static void submitRenderTask(boolean flag, RenderPassTask renderPassTask) {
+      submitRenderTask(flag, renderPassTask, false);
+   }
+
+   public static void includeBlurEntity(Entity entity) {
+      RenderRegion region = guiLayerState >= 1 ? guiBlurRegion : hudBlurRegion;
+      includeEntityRegion(region, entity);
+   }
+
+   public static void includeShadowEntity(Entity entity) {
+      includeEntityRegion(shadowRegion, entity);
+   }
+
+   public static void prepareProjectionMatrices() {
+      Minecraft client = Minecraft.getMinecraft();
+      if (client == null || client.theWorld == null || client.thePlayer == null) {
+         projectionMatricesValid = false;
+         return;
+      }
+      boolean blurTargets = ClientManagers.moduleManager.blur.isToggled()
+         && ClientManagers.moduleManager.blur.blurEntities.getValue();
+      boolean shadowTargets = ClientManagers.moduleManager.shadow.isToggled()
+         && ClientManagers.moduleManager.shadow.shadowEntities.getValue();
+      if (blurTargets || shadowTargets) {
+         ProjectionUtil.updateMatrices();
+         projectionMatricesValid = true;
+      } else {
+         projectionMatricesValid = false;
+      }
+   }
+
+   private static void includeEntityRegion(RenderRegion region, Entity entity) {
+      Minecraft client = Minecraft.getMinecraft();
+      if (entity == null || client.theWorld == null || client.thePlayer == null) {
+         region.makeFullscreen();
+         return;
+      }
+      if (!projectionMatricesValid) {
+         region.makeFullscreen();
+         return;
+      }
+      if (entity.getDistanceSq(client.getRenderManager().viewerPosX, client.getRenderManager().viewerPosY,
+         client.getRenderManager().viewerPosZ) < 16.0) {
+         region.makeFullscreen();
+         return;
+      }
+      ScaledResolution resolution = new ScaledResolution(client);
+      ProjectedBounds2D bounds = ProjectionUtil.projectBoundingBoxCached(entity.getEntityBoundingBox(), resolution);
+      if (bounds.minX <= -1000.0 || bounds.minY <= -1000.0 || bounds.maxX <= -1000.0 || bounds.maxY <= -1000.0) {
+         region.makeFullscreen();
+         return;
+      }
+      int scale = resolution.getScaleFactor();
+      int padding = 64 * scale;
+      int minX = (int)Math.floor(bounds.minX * (double)scale) - padding;
+      int maxX = (int)Math.ceil(bounds.maxX * (double)scale) + padding;
+      int minY = (int)Math.floor((double)client.displayHeight - bounds.maxY * (double)scale) - padding;
+      int maxY = (int)Math.ceil((double)client.displayHeight - bounds.minY * (double)scale) + padding;
+      region.include(minX, minY, maxX, maxY, client.displayWidth, client.displayHeight);
+   }
+
+   private static void markGenericTaskRegions(boolean entityScoped) {
+      if (entityScoped) {
+         return;
+      }
+      if (shadowState >= 1) {
+         shadowRegion.makeFullscreen();
+      }
+      if (blurState >= 1) {
+         (guiLayerState >= 1 ? guiBlurRegion : hudBlurRegion).makeFullscreen();
+      }
+   }
+
+   public static void submitRenderTask(boolean flag, RenderPassTask renderPassTask, boolean entityScoped) {
       if (!isInRenderPass()) {
+         markGenericTaskRegions(entityScoped);
          if (isShadersCompatible() && !Shaders.isShadowPass) {
             if (shadowState >= 1 && guiLayerState == 0) {
                if (flag) {
@@ -223,6 +304,10 @@ public final class BlurShadowManager {
    public static void flushRenderQueues(ScaledResolution sr, boolean flag) {
       if (!isShadersCompatible()) {
          warnIncompatibleSettings();
+         shadowRegion.clear();
+         hudBlurRegion.clear();
+         guiBlurRegion.clear();
+         projectionMatricesValid = false;
       } else {
          savedGlState.capture((RenderPassTask)null);
          if (ClientManagers.moduleManager.blur.isToggled() && (ClientManagers.moduleManager.blur.inScreens.getValue() || !flag)
@@ -245,7 +330,9 @@ public final class BlurShadowManager {
             }
 
             exitRenderPass();
-            blurShaderRenderer.renderBlurPass(flag, (int)Augustus.getInstance().getModuleManager().blur.sigma.getValue());
+            RenderRegion blurRegion = flag ? guiBlurRegion : hudBlurRegion;
+            blurShaderRenderer.renderBlurPass(flag, (int)Augustus.getInstance().getModuleManager().blur.sigma.getValue(), blurRegion);
+            savedGlState.restore((ShaderRenderPass)null);
          }
 
          BlurShadowRenderQueue blurShadowRenderQueue = flag ? guiPostBlurQueue : hudPostBlurQueue;
@@ -268,9 +355,13 @@ public final class BlurShadowManager {
             }
 
             if (ClientManagers.moduleManager.shadow.isToggled()) {
-               ClientManagers.moduleManager.shadow.renderShadowOverlay(sr);
+               ClientManagers.moduleManager.shadow.renderShadowOverlay(sr, shadowRegion);
+               savedGlState.restore((ShaderRenderPass)null);
             }
+            shadowRegion.clear();
          }
+         (flag ? guiBlurRegion : hudBlurRegion).clear();
+         projectionMatricesValid = false;
       }
    }
 

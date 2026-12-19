@@ -28,6 +28,7 @@ import net.augustus.render.optimization.EntityCullingManager;
 import net.augustus.render.optimization.RenderOptimizationState;
 import net.augustus.render.optimization.SkyColorCache;
 import net.augustus.render.optimization.VisibleChunkReuse;
+import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.events.listeners.RenderEntitiesListener;
 import net.optifine.SmartAnimations;
 import net.augustus.settings.options.EspRenderModeOption;
@@ -298,6 +299,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          }
 
          Entity renderViewEntity = this.mc.getRenderViewEntity();
+         BlurShadowManager.prepareProjectionMatrices();
          double d4 = renderViewEntity.lastTickPosX + (renderViewEntity.posX - renderViewEntity.lastTickPosX) * (double)f;
          double d5 = renderViewEntity.lastTickPosY + (renderViewEntity.posY - renderViewEntity.lastTickPosY) * (double)f;
          double d6 = renderViewEntity.lastTickPosZ + (renderViewEntity.posZ - renderViewEntity.lastTickPosZ) * (double)f;

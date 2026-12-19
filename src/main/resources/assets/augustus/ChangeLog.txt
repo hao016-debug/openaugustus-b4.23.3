@@ -1,3 +1,11 @@
+b4.24.0 (19.12.2026):
+-added the WeaponModel render module with an external Block Delta weapon resource package
+-added first-person and third-person weapon models, animation, materials, effects and sounds
+-improved Blur and Shadow Box rendering and reduced unused full-screen framebuffers
+-added entity-focused ROI scissoring for Blur and Shadow while preserving full-screen fallback for HUD and ESP effects
+-fixed Blur and Shadow GL state restoration, shader reuse, alpha handling and shaded texture-unit restoration
+-fixed Blur Box kernels shifting by half a pixel at odd radii
+
 b4.23.9 (12.12.2026):
 -added the Particles render module for hit particles
 -added the PointerESP render module

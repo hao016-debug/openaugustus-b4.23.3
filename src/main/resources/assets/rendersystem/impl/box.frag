@@ -23,7 +23,9 @@ void main() {
 
     vec3 color = vec3(0.0);
 
-    float pixelSkip = float(int(power)) / 2.0;
+    // Keep the kernel centered on an integer texel. Odd radii previously
+    // sampled at half-texel offsets and shifted the result by half a pixel.
+    float pixelSkip = max(floor(power * 0.5), 0.0);
 
     int iterations = 0;
     for (float x = -pixelSkip; x <= pixelSkip; x += 1.0) {

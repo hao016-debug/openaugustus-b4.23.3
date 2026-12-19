@@ -64,9 +64,11 @@ public class Blur extends Module implements RenderEntityListener {
          if (this.entities.getTargetFilter().matches(entity)) {
             BlurShadowManager.enableBlurOnce();
             BlurShadowManager.disableNormalPass();
+            BlurShadowManager.includeBlurEntity(entity);
             RendererLivingEntity renderer = event.getRenderer();
             EntityLivingBase entity2 = event.getEntity();
-            BlurShadowManager.submitRenderTask(!entity.isRenderNameTag(), shaderRenderPass -> renderEntityBlurPass(event, entity2, renderer, entity, shaderRenderPass));
+            BlurShadowManager.submitRenderTask(!entity.isRenderNameTag(),
+               shaderRenderPass -> renderEntityBlurPass(event, entity2, renderer, entity, shaderRenderPass), true);
          }
       }
    }
