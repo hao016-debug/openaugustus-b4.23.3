@@ -66,6 +66,49 @@ public abstract class Setting extends AbstractFeature {
       this.dispatchChangeListener(this.changeListener);
    }
 
+   /** Suppresses the ClickGui queue while an MCP transaction mutates this setting. */
+   public synchronized void beginMcpChange() {
+      this.dispatchingChange = true;
+      this.dispatchingUserChange = true;
+   }
+
+   /** Invokes listeners immediately on the already-running Minecraft main thread. */
+   public synchronized void finishMcpChange() {
+      RuntimeException firstFailure = null;
+      try {
+         if (this.changeListener != null) {
+            try {
+               this.changeListener.onChanged();
+            } catch (RuntimeException e) {
+               firstFailure = e;
+            }
+         }
+      } finally {
+         this.dispatchingChange = false;
+      }
+      try {
+         if (this.userChangeListener != null) {
+            try {
+               this.userChangeListener.onChanged();
+            } catch (RuntimeException e) {
+               if (firstFailure == null) {
+                  firstFailure = e;
+               }
+            }
+         }
+      } finally {
+         this.dispatchingUserChange = false;
+      }
+      if (firstFailure != null) {
+         throw firstFailure;
+      }
+   }
+
+   public synchronized void cancelMcpChange() {
+      this.dispatchingChange = false;
+      this.dispatchingUserChange = false;
+   }
+
    public void applyTranslation(String str, String str2) {
       this.labelDirty = true;
       if (str2.equals("English_Default")) {

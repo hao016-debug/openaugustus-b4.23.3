@@ -16,7 +16,20 @@ public class ModuleSettingsConfigSection extends AbstractFeatureConfigFile {
    public static AbstractFeature abstractFeature = new AbstractFeature(null);
 
    private JsonObject serializeRestrictedProperties() {
+      this.requireIntegrity("restricted snapshot");
       return this.getCodec().serializeToObject(this.getReadOnlySaveFilter());
+   }
+
+   @Override
+   public JsonObject serializeObject() {
+      this.requireIntegrity("automatic settings save");
+      return super.serializeObject();
+   }
+
+   private void requireIntegrity(String operation) {
+      ConfigIntegrityValidator.requireValid(
+         abstractFeature, Augustus.getInstance().getModuleRegistry().getModules(), operation
+      );
    }
 
    @Override

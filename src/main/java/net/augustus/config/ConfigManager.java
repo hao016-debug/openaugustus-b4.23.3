@@ -29,19 +29,31 @@ public class ConfigManager {
       this.moduleConfigStorage.migrateStoredConfigs();
       ((java.util.List<JsonConfigFile>)CONFIG_FILES).forEach((JsonConfigFile jsonConfigFile) -> {
          if (jsonConfigFile.isAutoManaged()) {
-            jsonConfigFile.load();
+            if (!jsonConfigFile.load()) {
+               System.err.println("[Config] Failed to load " + jsonConfigFile.getFilePath());
+            }
          }
       });
    }
 
    public void saveAll() {
-      ((java.util.List<JsonConfigFile>)CONFIG_FILES).forEach((JsonConfigFile jsonConfigFile) -> saveConfigFile(jsonConfigFile));
+      int[] failures = new int[1];
+      ((java.util.List<JsonConfigFile>)CONFIG_FILES).forEach((JsonConfigFile jsonConfigFile) -> {
+         if (jsonConfigFile.isAutoManaged() && !saveConfigFile(jsonConfigFile)) {
+            failures[0]++;
+            System.err.println("[Config] Failed to save " + jsonConfigFile.getFilePath());
+         }
+      });
+      if (failures[0] > 0) {
+         System.err.println("[Config] Save completed with " + failures[0] + " failed configuration file(s)");
+      }
    }
 
-   private static void saveConfigFile(JsonConfigFile jsonConfigFile) {
+   private static boolean saveConfigFile(JsonConfigFile jsonConfigFile) {
       if (jsonConfigFile.isAutoManaged()) {
-         jsonConfigFile.save();
+         return jsonConfigFile.save();
       }
+      return true;
    }
 
    public void snapshotAll() {

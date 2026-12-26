@@ -102,7 +102,14 @@ public class MotionModifierCommand extends Command {
       UnaryFunction unaryFunction = obj -> {
          return !(((ConfigProperty)obj).getFeatureBase() instanceof Module) || obj instanceof AbstractFeature;
       };
-      JsonObject json = featureListJsonCodec.serializeToObject(unaryFunction);
+      JsonObject json;
+      try {
+         json = featureListJsonCodec.serializeToObject(unaryFunction);
+      } catch (RuntimeException e) {
+         System.err.println("[Config] Failed to serialize motion modifier config: " + e.getMessage());
+         this.sendChat("Failed to save the file §c" + str + "§7!");
+         return;
+      }
       if (json == null) {
          this.sendChat("Failed to save the file §c" + str + "§7!");
       } else {
@@ -133,7 +140,14 @@ public class MotionModifierCommand extends Command {
             UnaryFunction unaryFunction = obj2 -> {
                return !(((ConfigProperty)obj2).getFeatureBase() instanceof Module) || obj2 instanceof AbstractFeature;
             };
-            if (!featureListJsonCodec2.deserializeFromObject(json, true, unaryFunction)) {
+            boolean loaded;
+            try {
+               loaded = featureListJsonCodec2.deserializeFromObject(json, true, unaryFunction);
+            } catch (RuntimeException e) {
+               System.err.println("[Config] Failed to deserialize motion modifier config: " + e.getMessage());
+               loaded = false;
+            }
+            if (!loaded) {
                this.sendChat("Failed to load motion modifier configuration");
             } else {
                this.sendChat("The file §c" + str + "§7 loaded successfully!");

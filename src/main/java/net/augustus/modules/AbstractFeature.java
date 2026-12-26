@@ -3,6 +3,7 @@ package net.augustus.modules;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.List;
+import net.augustus.config.ConfigSerializationException;
 import net.augustus.settings.property.ConfigProperty;
 import net.augustus.settings.property.ConfigSerializerProvider;
 import net.augustus.utils.UnaryFunction;
@@ -16,7 +17,14 @@ public class AbstractFeature extends FeatureBase implements ConfigProperty {
       JsonObject json2 = new JsonObject();
       this.getProperties().forEach(obj -> {
          if ((Boolean)unaryFunction.apply(obj)) {
-            ((ConfigProperty)obj).serialize(configSerializerProvider, json2, unaryFunction);
+            ConfigProperty property = (ConfigProperty)obj;
+            try {
+               property.serialize(configSerializerProvider, json2, unaryFunction);
+            } catch (ConfigSerializationException e) {
+               throw new ConfigSerializationException("Failed to serialize property '" + propertyPath(property) + "'", e);
+            } catch (RuntimeException e) {
+               throw new ConfigSerializationException("Failed to serialize property '" + propertyPath(property) + "'", e);
+            }
          }
       });
       if (this.getName() != null && json != null) {
@@ -54,7 +62,13 @@ public class AbstractFeature extends FeatureBase implements ConfigProperty {
       for (int i = this.getProperties().size() - 1; i >= 0; i--) {
          ConfigProperty configProperty = (ConfigProperty)this.getProperties().get(i);
          if ((Boolean)unaryFunction.apply(configProperty)) {
-            configProperty.deserialize(configSerializerProvider, json2, flag, unaryFunction);
+            try {
+               configProperty.deserialize(configSerializerProvider, json2, flag, unaryFunction);
+            } catch (ConfigSerializationException e) {
+               throw new ConfigSerializationException("Failed to deserialize property '" + propertyPath(configProperty) + "'", e);
+            } catch (RuntimeException e) {
+               throw new ConfigSerializationException("Failed to deserialize property '" + propertyPath(configProperty) + "'", e);
+            }
          }
       }
 
@@ -81,5 +95,11 @@ public class AbstractFeature extends FeatureBase implements ConfigProperty {
 
    public AbstractFeature(String str) {
       super(str);
+   }
+
+   private static String propertyPath(ConfigProperty property) {
+      FeatureBase parent = property.getFeatureBase();
+      String parentName = parent == null || parent.getName() == null ? "<configuration>" : parent.getName();
+      return parentName + "." + property.getName();
    }
 }

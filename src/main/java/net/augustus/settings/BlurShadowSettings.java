@@ -4,9 +4,17 @@ import net.augustus.Augustus;
 import net.augustus.ClientManagers;
 import net.augustus.utils.render.ShaderRenderPass;
 import java.awt.Color;
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.augustus.modules.Module;
+import net.augustus.settings.property.ConfigProperty;
 
 public class BlurShadowSettings extends SettingComposite {
+   private static final Map<ConfigProperty, Boolean> BLUR_PROPERTIES =
+      Collections.synchronizedMap(new WeakHashMap<>());
+   private static final Map<ConfigProperty, Boolean> SHADOW_PROPERTIES =
+      Collections.synchronizedMap(new WeakHashMap<>());
    private final SettingGroup parentGroup;
    private String namePrefix;
    private final Module parentModule;
@@ -20,7 +28,23 @@ public class BlurShadowSettings extends SettingComposite {
       this.useCustomShadowColor = (BooleanValue)this.registerNamedSetting("CustomShadowColor", setting);
       Setting setting2 = ((ColorSetting)new ColorSetting(this.parentModule, this.namePrefix + "CustomShadowColorValue", color, this.parentGroup).withDisplayName("CustomShadowColor")).withVisibility(() -> this.isCustomShadowColorVisible());
       this.customShadowColor = (ColorSetting)this.registerNamedSetting("CustomShadowColorValue", setting2);
+      registerShadowProperty(this.useCustomShadowColor);
+      registerShadowProperty(this.customShadowColor);
       return this;
+   }
+
+   private static void registerShadowProperty(ConfigProperty property) {
+      if (property != null) {
+         SHADOW_PROPERTIES.put(property, Boolean.TRUE);
+      }
+   }
+
+   public static boolean isBlurProperty(ConfigProperty property) {
+      return BLUR_PROPERTIES.containsKey(property);
+   }
+
+   public static boolean isShadowProperty(ConfigProperty property) {
+      return SHADOW_PROPERTIES.containsKey(property);
    }
 
    public BlurShadowSettings(Module module, SettingGroup doubleValue) {
@@ -39,6 +63,8 @@ public class BlurShadowSettings extends SettingComposite {
       this.blur = (BooleanValue)this.registerNamedSetting("Blur", booleanValue);
       BooleanValue booleanValue2 = new BooleanValue(module, str + "Shadow", true, doubleValue);
       this.shadow = (BooleanValue)this.registerNamedSetting("Shadow", booleanValue2);
+      BLUR_PROPERTIES.put((ConfigProperty)this.blur, Boolean.TRUE);
+      SHADOW_PROPERTIES.put((ConfigProperty)this.shadow, Boolean.TRUE);
    }
 
    public BlurShadowSettings(Module module) {

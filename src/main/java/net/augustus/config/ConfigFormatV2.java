@@ -3,6 +3,7 @@ package net.augustus.config;
 import net.augustus.Augustus;
 import net.augustus.clickgui.ClickGuiScreen;
 import net.augustus.settings.property.ConfigProperty;
+import net.augustus.settings.BlurShadowSettings;
 import net.augustus.settings.property.codec.JsonCodecRegistryHolder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -52,10 +53,12 @@ public class ConfigFormatV2 implements ModuleConfigCodec {
             ModuleManager moduleManager = Augustus.getInstance().getModuleManager();
             if (name.endsWith("Groupygroupy")) {
                return false;
-            } else if (name.contains("Blur")) {
+            } else if (BlurShadowSettings.isBlurProperty(configProperty)) {
                return moduleManager.blur.isLoadFromConfig();
+            } else if (BlurShadowSettings.isShadowProperty(configProperty)) {
+               return moduleManager.shadow.isLoadFromConfig();
             } else {
-               return name.contains("Shadow") ? moduleManager.shadow.isLoadFromConfig() : ((Module)featureBase).isLoadFromConfig();
+               return ((Module)featureBase).isLoadFromConfig();
             }
          }
       }
@@ -63,6 +66,11 @@ public class ConfigFormatV2 implements ModuleConfigCodec {
 
    @Override
    public JsonObject encodeConfig(String str, String str2, boolean flag) {
+      ConfigIntegrityValidator.requireValid(
+         ModuleSettingsConfigSection.abstractFeature,
+         Augustus.getInstance().getModuleRegistry().getModules(),
+         "named configuration save"
+      );
       JsonObject json = new JsonObject();
       JsonObject json2 = new JsonObject();
       GregorianCalendar gregorianCalendar = new GregorianCalendar();

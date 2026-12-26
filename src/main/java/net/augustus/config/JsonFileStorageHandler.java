@@ -1,57 +1,85 @@
 package net.augustus.config;
 
-import net.augustus.utils.UnaryFunction;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.function.Supplier;
+import net.augustus.utils.UnaryFunction;
 
 public class JsonFileStorageHandler {
    private final UnaryFunction encoder;
    private final UnaryFunction decoder;
 
    public void ensureParentDirectory(File file) {
-      Path path = file.getParentFile().toPath();
-      if (!Files.exists(path)) {
-         try {
-            Files.createDirectories(path);
-         } catch (IOException e) {
-            e.printStackTrace();
-         }
+      Path parent = file.toPath().toAbsolutePath().getParent();
+      if (parent == null) {
+         return;
+      }
+      try {
+         Files.createDirectories(parent);
+      } catch (IOException e) {
+         throw new ConfigStorageException("Unable to create configuration directory " + parent, e);
       }
    }
 
    public JsonElement read(File file, Gson gson, Class clazz, Supplier supplier) {
-      this.ensureParentDirectory(file);
       JsonElement elem;
       try {
+         this.ensureParentDirectory(file);
          byte[] bytes = Files.readAllBytes(file.toPath());
+         String json;
          if (this.decoder != null) {
-            elem = (JsonElement)gson.fromJson((String)this.decoder.apply(bytes), clazz);
+            Object decoded = this.decoder.apply(bytes);
+            if (decoded == null) {
+               throw new ConfigSerializationException("Configuration decoder returned null for " + file);
+            }
+            json = (String)decoded;
          } else {
-            elem = (JsonElement)gson.fromJson(new String(bytes), clazz);
+            json = new String(bytes, StandardCharsets.UTF_8);
+         }
+         elem = (JsonElement)gson.fromJson(json, clazz);
+         if (elem == null) {
+            throw new ConfigSerializationException("Configuration file parsed to an empty document: " + file);
          }
       } catch (Exception e) {
+         if (!(e instanceof NoSuchFileException) && file.exists()) {
+            this.preserveCorruptFile(file, e);
+         }
          elem = supplier != null ? (JsonElement)supplier.get() : null;
       }
 
       if (supplier != null && this.isEmpty(elem)) {
          elem = (JsonElement)supplier.get();
       }
-
       return elem;
    }
 
    public JsonElement read(File file, Gson gson, Class clazz) {
-      return this.read(file, gson, clazz, (Supplier)null);
+      return this.read(file, gson, clazz, null);
+   }
+
+   private void preserveCorruptFile(File file, Exception error) {
+      Path source = file.toPath();
+      Path preserved = source.resolveSibling(
+         file.getName() + ".corrupt-" + System.currentTimeMillis() + ".bak"
+      );
+      try {
+         Files.copy(source, preserved, StandardCopyOption.COPY_ATTRIBUTES);
+      } catch (IOException copyError) {
+         System.err.println("[Config] Failed to preserve unreadable configuration " + source
+            + ": " + copyError.getMessage());
+      }
+      System.err.println("[Config] Failed to read " + source + ": " + error.getMessage()
+         + "; preserved copy: " + preserved);
    }
 
    public JsonFileStorageHandler() {
@@ -62,19 +90,14 @@ public class JsonFileStorageHandler {
    public boolean isEmpty(JsonElement elem) {
       if (elem == null) {
          return true;
-      } else {
-         if (elem instanceof JsonObject) {
-            if (((JsonObject)elem).entrySet().isEmpty()) {
-               return true;
-            }
-         } else if (elem instanceof JsonArray) {
-            if (((JsonArray)elem).isEmpty()) {
-               return true;
-            }
-         }
-
-         return false;
       }
+      if (elem instanceof JsonObject) {
+         return ((JsonObject)elem).entrySet().isEmpty();
+      }
+      if (elem instanceof JsonArray) {
+         return ((JsonArray)elem).isEmpty();
+      }
+      return false;
    }
 
    public JsonFileStorageHandler(UnaryFunction unaryFunction, UnaryFunction unaryFunction2) {
@@ -83,21 +106,37 @@ public class JsonFileStorageHandler {
    }
 
    public void write(File file, JsonElement elem, Gson gson) {
-      this.ensureParentDirectory(file);
+      if (elem == null) {
+         throw new ConfigStorageException("Refusing to write a null configuration snapshot to " + file);
+      }
+
+      Path target = file.toPath().toAbsolutePath();
+      Path parent = target.getParent();
+      if (parent == null) {
+         throw new ConfigStorageException("Configuration path has no parent directory: " + target);
+      }
+
+      byte[] bytes;
+      try {
+         String json = gson.toJson(elem);
+         bytes = this.encoder != null
+            ? (byte[])this.encoder.apply(json)
+            : json.getBytes(StandardCharsets.UTF_8);
+         if (bytes == null) {
+            throw new ConfigSerializationException("Configuration encoder returned null for " + target);
+         }
+         Files.createDirectories(parent);
+      } catch (Exception e) {
+         throw new ConfigStorageException("Unable to encode configuration " + target, e);
+      }
 
       try {
-         String str = gson.toJson(elem);
-         if (this.encoder != null) {
-            byte[] bytes = (byte[])this.encoder.apply(str);
-            Files.write(file.toPath(), bytes, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
-         } else {
-            BufferedWriter writer = new BufferedWriter(new FileWriter(file));
-            writer.write(str);
-            writer.flush();
-            writer.close();
-         }
+         Files.write(
+            target, bytes, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING,
+            StandardOpenOption.WRITE
+         );
       } catch (IOException e) {
-         e.printStackTrace();
+         throw new ConfigStorageException("Unable to overwrite configuration " + target, e);
       }
    }
 }

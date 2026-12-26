@@ -116,32 +116,47 @@ public abstract class JsonConfigFile implements NamedConfigComponent {
       return this.storageHandler.read(file, this.getPrettyGson(), this.getJsonType(), () -> this.loadLatestBackup());
    }
 
-   public void load() {
+   public boolean load() {
       File file = new File(this.getFilePath());
       if (!file.exists()) {
          JsonElement elem = this.loadLatestBackup();
          if (elem != null) {
-            this.deserialize(elem);
-            this.loaded = true;
-            return;
+            try {
+               this.deserialize(elem);
+               this.loaded = true;
+               System.err.println("[Config] Restored " + file + " from a backup");
+               return true;
+            } catch (RuntimeException e) {
+               this.logFailure("restore backup " + file, e);
+               return false;
+            }
          }
 
-         this.save(true);
+          if (!this.save(true)) {
+            return false;
+          }
       }
 
       JsonElement elem2 = this.readJsonFile(file);
+      if (elem2 != null) {
+         try {
+            this.deserialize(elem2);
+            this.loaded = true;
+            return true;
+         } catch (RuntimeException e) {
+            this.logFailure("deserialize " + file, e);
+            return false;
+         }
+      }
       if (this.markLoadedEvenIfEmpty()) {
          this.loaded = true;
+         return true;
       }
-
-      if (elem2 != null) {
-         this.deserialize(elem2);
-         this.loaded = true;
-      }
+      return false;
    }
 
-   public void save() {
-      this.save(false);
+   public boolean save() {
+      return this.save(false);
    }
 
    public abstract void deserialize(JsonElement elem);
@@ -187,17 +202,45 @@ public abstract class JsonConfigFile implements NamedConfigComponent {
       }
    }
 
-   public void save(boolean flag) {
+   public boolean save(boolean flag) {
       if (flag || this.loaded) {
-         if (this.cachedJson == null || this.alwaysReserializeOnSave()) {
-            this.captureSnapshot();
+         try {
+            if (this.cachedJson == null || this.alwaysReserializeOnSave()) {
+               this.captureSnapshot();
+            }
+         } catch (RuntimeException e) {
+            this.logFailure("serialize " + this.getFilePath(), e);
+            return false;
          }
 
          JsonElement cachedJson2 = this.cachedJson;
-         if (cachedJson2 != null) {
-            this.writeJsonFile(new File(this.getFilePath()), cachedJson2);
-            this.writeBackup(cachedJson2);
+         if (cachedJson2 == null) {
+            System.err.println("[Config] Refusing to save an empty or failed snapshot: " + this.getFilePath());
+            return false;
          }
+         try {
+            this.writeJsonFile(new File(this.getFilePath()), cachedJson2);
+         } catch (RuntimeException e) {
+            this.logFailure("write " + this.getFilePath(), e);
+            return false;
+         }
+         try {
+            this.writeBackup(cachedJson2);
+         } catch (RuntimeException e) {
+            // The primary snapshot is already durable. Report backup failure
+            // without pretending the configuration itself failed to save.
+            this.logFailure("write backup for " + this.getFilePath(), e);
+         }
+         return true;
+      }
+      return false;
+   }
+
+   private void logFailure(String operation, RuntimeException error) {
+      System.err.println("[Config] Failed to " + operation + ": " + error.getMessage());
+      Throwable cause = error.getCause();
+      if (cause != null) {
+         System.err.println("[Config] Caused by: " + cause.getClass().getName() + ": " + cause.getMessage());
       }
    }
 

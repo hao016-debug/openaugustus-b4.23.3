@@ -25,6 +25,15 @@ public class ClipboardConfigCodec {
    };
 
    public static boolean importSettingGroup(Module module, SettingGroup doubleValue, String str) {
+      try {
+         return importSettingGroupUnchecked(module, doubleValue, str);
+      } catch (RuntimeException e) {
+         System.err.println("[Config] Failed to import setting group: " + e.getMessage());
+         return false;
+      }
+   }
+
+   private static boolean importSettingGroupUnchecked(Module module, SettingGroup doubleValue, String str) {
       str = decodePayload(str);
       JsonObject json = (JsonObject)GsonConstants.GSON.fromJson(str, JsonObject.class);
       if (json.has("ModuleOrCategoryName") && json.has("Values") && json.get("Values").isJsonObject()) {
@@ -107,6 +116,15 @@ public class ClipboardConfigCodec {
    }
 
    public static boolean exportCategory(Categorys categorys) {
+      try {
+         return exportCategoryUnchecked(categorys);
+      } catch (RuntimeException e) {
+         System.err.println("[Config] Failed to export category: " + e.getMessage());
+         return false;
+      }
+   }
+
+   private static boolean exportCategoryUnchecked(Categorys categorys) {
       FeatureListJsonCodec featureListJsonCodec = CODEC;
       featureListJsonCodec.setFeatures(categorys.getDisplayModules());
       JsonObject json = new JsonObject();
@@ -133,6 +151,15 @@ public class ClipboardConfigCodec {
 
 
    public static String encodeSettingGroup(Module module, SettingGroup doubleValue) {
+      try {
+         return encodeSettingGroupUnchecked(module, doubleValue);
+      } catch (RuntimeException e) {
+         System.err.println("[Config] Failed to export setting group: " + e.getMessage());
+         return null;
+      }
+   }
+
+   private static String encodeSettingGroupUnchecked(Module module, SettingGroup doubleValue) {
       FeatureListJsonCodec featureListJsonCodec = CODEC;
       featureListJsonCodec.setFeatures2(new Module[]{module});
       JsonObject json = new JsonObject();
@@ -263,6 +290,15 @@ public class ClipboardConfigCodec {
    }
 
    public static boolean exportModule(Module module) {
+      try {
+         return exportModuleUnchecked(module);
+      } catch (RuntimeException e) {
+         System.err.println("[Config] Failed to export module: " + e.getMessage());
+         return false;
+      }
+   }
+
+   private static boolean exportModuleUnchecked(Module module) {
       FeatureListJsonCodec featureListJsonCodec = CODEC;
       featureListJsonCodec.setFeatures2(new Module[]{module});
       JsonObject json = new JsonObject();

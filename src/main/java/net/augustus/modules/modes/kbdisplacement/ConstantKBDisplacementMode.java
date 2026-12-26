@@ -14,7 +14,12 @@ public class ConstantKBDisplacementMode extends KBDisplacementMode {
 
    public ConstantKBDisplacementMode(KBDisplacement kbDisplacement, SettingGroup doubleValue) {
        super(kbDisplacement, doubleValue, "Constant");
-      this.yawOffset = (RandomizedRangeSettings)new RandomizedRangeSettings(this.parentModule, "YawOffset", 80.0, 100.0, -180.0, 180.0, 0, this.modeSetting).withVisibility(() -> this.isSelected());
+      boolean nestedFallback = this.modeSetting != null && this.modeSetting.getName().contains("DynamicFallbackMode");
+      String configName = nestedFallback ? "DynamicFallbackYawOffset" : "YawOffset";
+      RandomizedRangeSettings setting = new RandomizedRangeSettings(
+         this.parentModule, configName, 80.0, 100.0, -180.0, 180.0, 0, this.modeSetting
+      );
+      this.yawOffset = (RandomizedRangeSettings)setting.withVisibility(() -> this.isSelected());
    }
 
    @Override

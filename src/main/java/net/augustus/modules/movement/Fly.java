@@ -510,7 +510,14 @@ public class Fly
          return null;
       } else {
          JSON_CODEC.setFeatures2(new Module[]{motionModifierFlyMode.dummy});
-         if (!JSON_CODEC.deserializeFromObject(json, true, obj2 -> true)) {
+         boolean loaded;
+         try {
+            loaded = JSON_CODEC.deserializeFromObject(json, true, obj2 -> true);
+         } catch (RuntimeException e) {
+            System.err.println("[Config] Failed to read fly mode " + file + ": " + e.getMessage());
+            loaded = false;
+         }
+         if (!loaded) {
             System.out.println("Failed to read fly");
             return null;
          } else if (!flag) {

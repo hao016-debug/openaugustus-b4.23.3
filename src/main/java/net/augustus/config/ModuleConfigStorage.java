@@ -75,8 +75,12 @@ public class ModuleConfigStorage extends JsonConfigFile {
          String configName = fileName.substring(0, fileName.length() - 5);
          JsonObject json = this.readConfigJson("configs", configName);
          if (json != null && ConfigSchemaMigration.migrate(json)) {
-            this.writeJsonFile(file, json);
-            migrated++;
+            try {
+               this.writeJsonFile(file, json);
+               migrated++;
+            } catch (RuntimeException e) {
+               System.err.println("[Config] Failed to migrate stored config " + file + ": " + e.getMessage());
+            }
          }
       }
 
@@ -133,6 +137,9 @@ public class ModuleConfigStorage extends JsonConfigFile {
                }
             } catch (Exception e) {
                e.printStackTrace();
+               if (flag) {
+                  this.notifyConfigStatus("Failed to apply config: §c" + str, NotificationLevel.ERROR);
+               }
             }
          }
       }
@@ -151,6 +158,7 @@ public class ModuleConfigStorage extends JsonConfigFile {
          System.out.println("Saved");
       } catch (Exception e) {
          e.printStackTrace();
+         this.notifyConfigStatus("Failed to save config: §c" + str, NotificationLevel.ERROR);
       }
    }
 

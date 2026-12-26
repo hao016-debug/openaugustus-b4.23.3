@@ -228,11 +228,15 @@ public class ModeSetting extends StringValue implements ModuleToggleListener {
          return false;
       } else {
          CUSTOM_MODE_CODEC.setFeatures2(new Module[]{dummy});
-         if (!CUSTOM_MODE_CODEC.deserializeFromObject(json, true, obj2 -> true)) {
-            System.out.println("Failed to read custom mode");
-            return false;
-         } else {
+         try {
+            if (!CUSTOM_MODE_CODEC.deserializeFromObject(json, true, obj2 -> true)) {
+               System.err.println("[Config] Failed to read custom mode " + file);
+               return false;
+            }
             return true;
+         } catch (RuntimeException e) {
+            System.err.println("[Config] Failed to read custom mode " + file + ": " + e.getMessage());
+            return false;
          }
       }
    }

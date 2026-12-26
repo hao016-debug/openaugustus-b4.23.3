@@ -14,7 +14,10 @@ public class FeatureListJsonCodec implements FeatureConfigSerializer {
 
    @Override
    public boolean deserialize(JsonElement elem, boolean flag, UnaryFunction unaryFunction) {
-      return this.deserializeFromObject((JsonObject)elem, flag, unaryFunction);
+      if (elem == null || !elem.isJsonObject()) {
+         throw new ConfigSerializationException("Configuration payload is not a JSON object");
+      }
+      return this.deserializeFromObject(elem.getAsJsonObject(), flag, unaryFunction);
    }
 
    public void setFeatures2(FeatureBase[] featureBases) {
@@ -34,7 +37,10 @@ public class FeatureListJsonCodec implements FeatureConfigSerializer {
    }
 
    public JsonObject serializeToObject(UnaryFunction unaryFunction) {
-
+      if (this.features == null) {
+         throw new ConfigSerializationException("Cannot serialize configuration: feature list is not initialized");
+      }
+      this.validateFeatureTree("serialization");
       try {
          JsonObject json;
          if (this.features.size() == 1) {
@@ -45,24 +51,58 @@ public class FeatureListJsonCodec implements FeatureConfigSerializer {
          }
 
          return json;
-      } catch (Exception e) {
-         return null;
+      } catch (ConfigSerializationException e) {
+         throw e;
+      } catch (RuntimeException e) {
+         throw new ConfigSerializationException("Failed to serialize configuration features " + this.featureSummary(), e);
       }
    }
 
    public boolean deserializeFromObject(JsonObject json, boolean flag, UnaryFunction unaryFunction) {
-
+      if (json == null) {
+         throw new ConfigSerializationException("Cannot deserialize configuration from null");
+      }
+      if (this.features == null) {
+         throw new ConfigSerializationException("Cannot deserialize configuration: feature list is not initialized");
+      }
       try {
          if (this.features.size() == 1) {
-            ((FeatureBase)this.features.get(0)).deserialize(JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER, json, false, unaryFunction);
+            ((FeatureBase)this.features.get(0)).deserialize(JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER, json, flag, unaryFunction);
          } else {
             this.features.forEach(obj -> deserializeFeature(json, flag, unaryFunction, (FeatureBase)obj));
          }
 
          return true;
-      } catch (Exception e) {
-         return false;
+      } catch (ConfigSerializationException e) {
+         throw e;
+      } catch (RuntimeException e) {
+         throw new ConfigSerializationException("Failed to deserialize configuration features " + this.featureSummary(), e);
       }
+   }
+
+   private void validateFeatureTree(String operation) {
+      for (Object value : this.features) {
+         FeatureBase feature = (FeatureBase)value;
+         java.util.List<String> issues = ConfigIntegrityValidator.validate(feature);
+         if (!issues.isEmpty()) {
+            throw new ConfigSerializationException("Configuration integrity check failed during " + operation + ": "
+               + ConfigIntegrityValidator.format(issues));
+         }
+      }
+   }
+
+   private String featureSummary() {
+      StringBuilder builder = new StringBuilder("[");
+      if (this.features != null) {
+         for (int i = 0; i < this.features.size(); i++) {
+            if (i > 0) {
+               builder.append(", ");
+            }
+            FeatureBase feature = (FeatureBase)this.features.get(i);
+            builder.append(feature.getName() == null ? "<root>" : feature.getName());
+         }
+      }
+      return builder.append(']').toString();
    }
 
    private static void serializeFeature(UnaryFunction unaryFunction, JsonObject json, FeatureBase featureBase) {

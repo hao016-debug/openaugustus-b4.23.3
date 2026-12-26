@@ -264,7 +264,14 @@ public class Speed
          FeatureListJsonCodec featureListJsonCodec = JSON_CODEC;
          featureListJsonCodec.setFeatures2(new Module[]{motionModifierSpeedMode.dummy});
          featureListJsonCodec = JSON_CODEC;
-         if (!featureListJsonCodec.deserializeFromObject(json, true, obj2 -> true)) {
+         boolean loaded;
+         try {
+            loaded = featureListJsonCodec.deserializeFromObject(json, true, obj2 -> true);
+         } catch (RuntimeException e) {
+            System.err.println("[Config] Failed to read speed mode " + file + ": " + e.getMessage());
+            loaded = false;
+         }
+         if (!loaded) {
             System.out.println("Failed to read speed");
             return null;
          } else {

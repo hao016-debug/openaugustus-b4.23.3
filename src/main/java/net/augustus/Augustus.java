@@ -3,9 +3,12 @@ package net.augustus;
 import net.augustus.clickgui.ClickGuiScreen;
 import net.augustus.commands.CommandManager;
 import net.augustus.config.ConfigManager;
+import net.augustus.config.ConfigIntegrityValidator;
+import net.augustus.config.ModuleSettingsConfigSection;
 import net.augustus.cosmetics.MoreCosmeticsBootstrap;
 import net.augustus.discord.DiscordRpcManager;
 import net.augustus.font.FontManager;
+import net.augustus.mcp.McpBridgeServer;
 import net.augustus.modules.ModuleRegistry;
 import net.augustus.modules.misc.helper.EventWarmupDummyModule;
 import net.augustus.settings.Setting;
@@ -135,6 +138,7 @@ public class Augustus {
       this.moduleManager = new ModuleManager();
       this.configManager = new ConfigManager();
       this.moduleManager.initModules();
+      this.reportConfigIntegrity();
       this.settingDescriptionManager = new SettingDescriptionManager();
       this.settingNameManager = new SettingNameManager();
       this.moduleManager.autoDisable.initModuleSettings(this.moduleManager);
@@ -149,6 +153,7 @@ public class Augustus {
       this.settingNameManager.initialize();
       this.clientTabManager.initTabs();
       this.configManager.loadAll();
+      McpBridgeServer.start();
       MinotarAvatarCache.preloadAccountAvatars();
 
       try {
@@ -181,6 +186,16 @@ public class Augustus {
       return bytes;
    }
 
+   private void reportConfigIntegrity() {
+      java.util.List<String> issues = ConfigIntegrityValidator.validate(
+         ModuleSettingsConfigSection.abstractFeature,
+         this.moduleRegistry.getModules()
+      );
+      if (!issues.isEmpty()) {
+         System.err.println("[Config] Integrity check failed: " + ConfigIntegrityValidator.format(issues));
+      }
+   }
+
    private void sleepTick() {
       try {
          Thread.sleep(1L);
@@ -190,6 +205,7 @@ public class Augustus {
    }
 
    public void stop() {
+      McpBridgeServer.stop();
       if (Minecraft.getMinecraft() != null && Minecraft.getMinecraft().getSession() != null) {
          Minecraft.getMinecraft().getSession().updatePlayTime(false);
       }

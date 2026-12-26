@@ -78,6 +78,12 @@ public class ActionSetting extends Setting {
 
    private ActionSetting(String str, Module module, SettingGroup doubleValue, Runnable runnable) {
        super(module, doubleValue, str);
+      // Action rows are GUI commands, not persistent settings. They still
+      // register with SettingManager for layout, but must not become sibling
+      // ConfigProperty nodes where several graphs can create identical names.
+      if (module != null) {
+         module.getProperties().remove(this);
+      }
       this.labelWidth = -1;
       this.prefixWidth = -1;
       this.lastClickTimeMs = 0L;

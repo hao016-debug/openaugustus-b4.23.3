@@ -4,6 +4,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import net.augustus.config.ModuleSettingsConfigSection;
 import net.augustus.modules.latency.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.PacketThreadUtil;
@@ -805,6 +806,20 @@ public class ModuleManager {
 
       for (Object obj : this.getModules()) {
          ((Module)obj).onClientInit();
+      }
+      this.registerOrphanedConfigModules();
+   }
+
+   private void registerOrphanedConfigModules() {
+      CopyOnWriteArrayList modules = this.getModules();
+      for (Object value : ModuleSettingsConfigSection.abstractFeature.getProperties()) {
+         if (value instanceof Module) {
+            Module module = (Module)value;
+            if (!modules.contains(module)) {
+               modules.addIfAbsent(module);
+               System.err.println("[Config] Registered module missing from ModuleRegistry: " + module.getName());
+            }
+         }
       }
    }
 
