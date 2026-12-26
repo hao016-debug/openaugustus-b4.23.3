@@ -757,7 +757,7 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
    }
 
    private boolean isVanishNotificationActive() {
-      return ClientManagers.moduleManager.oldNotification.isToggled() && NotificationCategoryOption.VANISH_NOTIFICATION.isSelected();
+      return ClientManagers.moduleManager.notifications.isToggled() && NotificationCategoryOption.VANISH_NOTIFICATION.isSelected();
    }
 
    private boolean isBlurShadowVisible() {

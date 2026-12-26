@@ -17,6 +17,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Random;
 import net.augustus.modules.Module;
+import net.augustus.modules.misc.MusicPlayer;
 import net.augustus.modules.legit.Range;
 import net.augustus.modules.movement.FreeCam;
 import net.augustus.modules.render.CustomZoom;
@@ -1373,6 +1374,12 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          GlStateManager.colorMask(true, true, true, false);
       } else {
          this.renderWorldPass(2, f, l, l2);
+      }
+
+      MusicPlayer musicPlayer = Augustus.getInstance().getModuleManager() == null
+         ? null : Augustus.getInstance().getModuleManager().musicPlayer;
+      if (musicPlayer != null && musicPlayer.isToggled() && !Shaders.isShadowPass) {
+         musicPlayer.onPostWorldRender(f);
       }
 
       if (freeCam.isToggled()) {

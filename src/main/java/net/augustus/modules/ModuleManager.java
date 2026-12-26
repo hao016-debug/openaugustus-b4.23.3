@@ -79,6 +79,7 @@ import net.augustus.modules.misc.Fixes;
 import net.augustus.modules.misc.FlagDetector;
 import net.augustus.modules.misc.FlyDebug;
 import net.augustus.modules.misc.MidClick;
+import net.augustus.modules.misc.MusicPlayer;
 import net.augustus.modules.misc.MurdererFinder;
 import net.augustus.modules.misc.NoDiscordRPC;
 import net.augustus.modules.misc.Panic;
@@ -471,6 +472,7 @@ public class ModuleManager {
    public final NoPlaceDelay noPlaceDelay;
    public final SmartRaytrace smartRaytrace;
    public final Radio radio;
+   public final MusicPlayer musicPlayer;
    public final MidClick midClick;
    public final AutoPlay autoPlay;
    public final AutoRegister autoRegister;
@@ -732,6 +734,7 @@ public class ModuleManager {
       this.noPlaceDelay = new NoPlaceDelay();
       this.smartRaytrace = new SmartRaytrace();
       this.radio = new Radio();
+      this.musicPlayer = new MusicPlayer();
       this.midClick = new MidClick();
       this.autoPlay = new AutoPlay();
       this.autoRegister = new AutoRegister();

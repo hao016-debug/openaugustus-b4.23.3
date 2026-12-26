@@ -47,6 +47,51 @@ public final class ConfigSchemaMigration {
          }
       }
 
+      changed |= migrateLegacyOldNotification(modules);
+
+      return changed;
+   }
+
+   /**
+    * OldNotification is now the Old style of Notifications. Keep its saved Basic
+    * layout values when upgrading both automatic settings and named configurations.
+    */
+   private static boolean migrateLegacyOldNotification(JsonObject modules) {
+      JsonElement legacyElement = modules.get("OldNotification");
+      if (legacyElement == null || !legacyElement.isJsonObject()) {
+         return false;
+      }
+
+      JsonObject legacy = legacyElement.getAsJsonObject();
+      boolean changed = false;
+      JsonObject target;
+      JsonElement targetElement = modules.get("Notifications");
+      if (targetElement != null && targetElement.isJsonObject()) {
+         target = targetElement.getAsJsonObject();
+      } else {
+         target = new JsonObject();
+         modules.add("Notifications", target);
+         changed = true;
+      }
+
+      String[] sharedNames = new String[]{"Side", "Y", "AnimationTime", "AnimationDuration", "Color"};
+      for (String name : sharedNames) {
+         JsonElement value = legacy.get(name);
+         if (value != null && !target.has(name)) {
+            target.add(name, value.deepCopy());
+            changed = true;
+         }
+      }
+
+      if (!target.has("Style") && legacy.has("M_T") && legacy.get("M_T").isJsonObject()
+         && legacy.getAsJsonObject("M_T").has("B")
+         && legacy.getAsJsonObject("M_T").get("B").getAsBoolean()) {
+         JsonObject style = new JsonObject();
+         style.addProperty("S", "Old");
+         target.add("Style", style);
+         changed = true;
+      }
+
       return changed;
    }
 }

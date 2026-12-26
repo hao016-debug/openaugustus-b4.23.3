@@ -90,7 +90,7 @@ public class Augustus {
       this.devMode = false;
       this.betaMode = false;
       this.name = "Augustus";
-      this.version = "b4.24.0";
+      this.version = "b4.24.1";
       this.authors = "E-sound, DasNeueUpdate, EnZaXD";
       this.clientColor = new Color(41, 146, 222).getRGB();
       this.proxy = null;
@@ -228,7 +228,7 @@ public class Augustus {
    }
 
    public String getVersion() {
-      return "b4.24.0";
+      return "b4.24.1";
    }
 
    public String getAuthors() {

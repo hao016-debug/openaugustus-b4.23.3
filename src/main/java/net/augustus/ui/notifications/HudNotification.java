@@ -1,107 +1,121 @@
 package net.augustus.ui.notifications;
 
-import net.augustus.Augustus;
-import net.augustus.render.RenderUtil;
-import net.augustus.modules.render.Notifications;
-import net.augustus.utils.TimeHelper;
-import net.augustus.utils.interfaces.MC;
-import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.gui.ScaledResolution;
-import org.lwjgl.opengl.GL11;
+import net.augustus.ui.notifications.neo.Anim;
+import net.augustus.ui.notifications.neo.Ease;
+import net.augustus.ui.notifications.neo.NeoText;
 
-public class HudNotification implements MC {
-   public final TimeHelper elapsedTimer;
-   public final int slideOutStartMillis;
-   public int stackCount;
-   private static final int PADDING = 3;
-   public static final int NOTIFICATION_HEIGHT = 25;
-   public TimeHelper stackDecayTimer;
-   private final NotificationLevel level;
-   private final String description;
-   private final int width;
-   public static final int SLIDE_ANIMATION_MILLIS = 750;
+/** Style-neutral notification entry with timers for Default, Old and NeoRaven styles. */
+public class HudNotification {
    private final String title;
+   private final String description;
+   private final NotificationLevel level;
+   private final Integer accent;
+   private final float hold;
+   private float remaining;
+   private float age;
+   private float stackDecayAccum;
+   private int stackCount;
+   private final Anim show = new Anim(0.0F);
 
-   public void render(int n) {
-      Notifications notifications = Augustus.getInstance().getModuleManager().notifications;
-      int selectedIndex = notifications.position.getSelectedIndex();
-      double d = this.calculateSlideOffset();
-      float f = (float)(3.0 + d - (double)this.width);
-      float f2 = (float)(3 + n * 28);
-      ScaledResolution sr = new ScaledResolution(mc);
-      GL11.glPushMatrix();
-      GL11.glTranslatef(
-         selectedIndex != 1 && selectedIndex != 3 ? (float)(sr.getScaledWidth() - this.width) - f : f,
-         selectedIndex < 2 ? f2 : (float)(sr.getScaledHeight() - 25) - f2,
-         0.0F
-      );
-      RenderUtil.drawRect3(0, 0, this.width, 25, -2147483648);
-      if (this.stackCount <= 0) {
-         int n2 = notifications.resolveNotificationColor(this, notifications.progressColorMode.getSelectedValue());
-         RenderUtil.drawRect(
-            0.0, 23.0, (double)((float)this.width / 100.0F * (float)this.elapsedTimer.getTime() * (100.0F / (float)this.getTotalDuration())), 25.0, n2
-         );
+   public HudNotification(String title, String description, NotificationLevel level, Integer accent, float holdMs) {
+      // Keep the original strings here. Default notifications intentionally support
+      // Minecraft formatting codes, while the Old/Neo renderers sanitise at draw time.
+      this.title = title == null ? "Notification" : title;
+      this.description = description;
+      this.level = level == null ? NotificationLevel.INFO : level;
+      this.accent = accent;
+      this.hold = Math.max(0.0F, holdMs);
+      this.remaining = this.hold;
+   }
+
+   public HudNotification(String title, String description, NotificationLevel level) {
+      this(title, description, level, null, 2500.0F);
+   }
+
+   public void advance(float deltaMs, String style, float duplicateTimeMs) {
+      this.remaining -= deltaMs;
+      this.age += deltaMs;
+      boolean expiredNeo = this.remaining <= 0.0F;
+      this.show.to(expiredNeo ? 0.0F : 1.0F, expiredNeo ? 200.0F : 300.0F,
+         expiredNeo ? Ease.NOTIFICATION_EXIT : Ease.EMPHASIZED);
+      this.show.update(deltaMs);
+      if ("Default".equals(style) && this.stackCount > 0) {
+         this.age = Math.min(this.age, 750.0F);
+         this.stackDecayAccum += deltaMs;
+         if (this.stackDecayAccum >= Math.max(1.0F, duplicateTimeMs)) {
+            this.stackDecayAccum = 0.0F;
+            if (this.stackCount > 10000) {
+               this.stackCount -= 1000;
+            } else if (this.stackCount > 1000) {
+               this.stackCount -= 100;
+            } else if (this.stackCount > 100) {
+               this.stackCount -= 10;
+            } else {
+               this.stackCount--;
+            }
+         }
       }
+   }
 
-      FontRenderer fontRendererObj = mc.fontRendererObj;
-      String title2 = this.title;
-      String selectedValue2 = notifications.groupColorMode.getSelectedValue();
-      fontRendererObj.drawStringWithShadow(title2, 2.0F, 2.0F, notifications.resolveNotificationColor(this, selectedValue2));
-      mc.fontRendererObj.drawStringWithShadow(this.description, 2.0F, (float)(4 + mc.fontRendererObj.FONT_HEIGHT), -1);
-      if (this.stackCount > 0) {
-         mc.fontRendererObj.drawStringWithShadow("x" + (this.stackCount + 1), (float)(this.width - 2 - mc.fontRendererObj.getStringWidth("x" + (this.stackCount + 1))), 2.0F, -1);
+   public boolean isExpired(String style, float oldDisplayDurationMs) {
+      if ("Default".equals(style)) {
+         return this.stackCount <= 0 && this.age > 750.0F + this.hold + 750.0F;
       }
+      if ("Old".equals(style)) {
+         return this.age > oldDisplayDurationMs;
+      }
+      return this.remaining <= 0.0F && this.show.isDone();
+   }
 
-      GL11.glPopMatrix();
+   public void refresh() {
+      this.remaining = this.hold;
+      this.age = 0.0F;
+      this.stackDecayAccum = 0.0F;
+      this.stackCount++;
+      this.show.to(1.0F, 300.0F, Ease.EMPHASIZED);
+   }
+
+   public float getShow() {
+      return this.show.value();
+   }
+
+   public float getAgeMs() {
+      return this.age;
+   }
+
+   public float getHold() {
+      return this.hold;
+   }
+
+   public float getRemaining() {
+      return this.remaining;
+   }
+
+   public int getStackCount() {
+      return this.stackCount;
    }
 
    public String getTitle() {
       return this.title;
    }
 
-   public int getTotalDuration() {
-      return 750 + this.slideOutStartMillis;
+   public String getDescription() {
+      return this.description;
    }
 
-   public boolean isExpired() {
-      return this.elapsedTimer.reached2((long)this.getTotalDuration());
+   public String getPlainTitle() {
+      return NeoText.strip(this.title);
+   }
+
+   public String getPlainDescription() {
+      return this.description == null ? null : NeoText.strip(this.description);
    }
 
    public NotificationLevel getLevel() {
       return this.level;
    }
 
-   public HudNotification(String str, String str2, NotificationLevel notificationLevel) {
-       super();
-      this.title = str;
-      this.description = str2;
-      this.level = notificationLevel;
-      this.width = Math.max(mc.fontRendererObj.getStringWidth(str), mc.fontRendererObj.getStringWidth(str2)) + 3;
-      this.slideOutStartMillis = 750 + (int)(Augustus.getInstance().getModuleManager().notifications.showDuration.getValue() * 1000.0);
-      this.elapsedTimer = new TimeHelper();
-   }
-
-   private double calculateSlideOffset() {
-      long time = this.elapsedTimer.getTime();
-      double value = Augustus.getInstance().getModuleManager().notifications.speed.getValue();
-      double d;
-      if (time < 750L) {
-         d = Math.tanh((double)time / 750.0 * value) * (double)this.width;
-      } else if (time > (long)this.slideOutStartMillis) {
-         d = Math.tanh(value - (double)(time - (long)this.slideOutStartMillis) / 750.0 * value) * (double)this.width;
-      } else {
-         d = (double)this.width;
-      }
-
-      return d;
-   }
-
-   public String getDescription() {
-      return this.description;
-   }
-
-   public void incrementStack() {
-      this.stackDecayTimer = new TimeHelper();
-      this.stackCount++;
+   public Integer getAccent() {
+      return this.accent;
    }
 }

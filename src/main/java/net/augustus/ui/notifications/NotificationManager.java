@@ -1,79 +1,79 @@
 package net.augustus.ui.notifications;
 
-import net.augustus.Augustus;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import net.augustus.Augustus;
 import net.augustus.modules.render.Notifications;
-import net.augustus.utils.TimeHelper;
+import net.augustus.ui.notifications.neo.NeoText;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.PacketThreadUtil;
 
 public class NotificationManager {
-   private static final List ACTIVE_NOTIFICATIONS = new CopyOnWriteArrayList();
+   private static final List<HudNotification> ACTIVE_NOTIFICATIONS = new CopyOnWriteArrayList<HudNotification>();
 
-   private static void enqueueOnMainThread(String str, String str2, NotificationLevel notificationLevel) {
-      addOrStackNotification(str, str2, notificationLevel);
-   }
-
-   public static void updateNotifications() {
-      Notifications notifications = Augustus.getInstance().getModuleManager().notifications;
-
-      for (HudNotification hudNotification : (Iterable<HudNotification>)(ACTIVE_NOTIFICATIONS)) {
-         if (hudNotification.stackCount > 0) {
-            TimeHelper elapsedTimer = hudNotification.elapsedTimer;
-            elapsedTimer.setLastTime(System.currentTimeMillis() - 750L);
-            elapsedTimer = hudNotification.stackDecayTimer;
-            if (elapsedTimer.reached2((long)(notifications.duplicateTime.getValue() * 1000.0))) {
-               if (hudNotification.stackCount > 10000) {
-                  hudNotification.stackCount -= 1000;
-               } else if (hudNotification.stackCount > 1000) {
-                  hudNotification.stackCount -= 100;
-               } else if (hudNotification.stackCount > 100) {
-                  hudNotification.stackCount -= 10;
-               } else {
-                  hudNotification.stackCount--;
-               }
-
-               hudNotification.stackDecayTimer.reset();
-            }
-         } else {
-            if (hudNotification.isExpired()) {
-               ACTIVE_NOTIFICATIONS.remove(hudNotification);
-            }
-         }
-      }
+   public static List<HudNotification> getNotifications() {
+      return ACTIVE_NOTIFICATIONS;
    }
 
    public static boolean isEmpty() {
       return ACTIVE_NOTIFICATIONS.isEmpty();
    }
 
-   public static void renderNotifications() {
-
-      for (int i = 0; i < ACTIVE_NOTIFICATIONS.size(); i++) {
-         ((HudNotification)ACTIVE_NOTIFICATIONS.get(i)).render(i);
+   public static void updateNotifications(float deltaMs) {
+      Notifications module = Augustus.getInstance().getModuleManager().notifications;
+      if (module == null) {
+         return;
+      }
+      String style = module.style.getSelectedValue();
+      float duplicateMs = (float)module.duplicateTime.getValue() * 1000.0F;
+      float oldDisplay = (float)module.oldAnimationDuration.getValue();
+      for (HudNotification notification : ACTIVE_NOTIFICATIONS) {
+         notification.advance(deltaMs, style, duplicateMs);
+         if (notification.isExpired(style, oldDisplay)) {
+            ACTIVE_NOTIFICATIONS.remove(notification);
+         }
+      }
+      if ("Classic".equals(style) || "LiquidWave".equals(style)) {
+         int maximum = Math.max(1, (int)Math.round(module.maxStack.getValue()));
+         while (ACTIVE_NOTIFICATIONS.size() > maximum) {
+            ACTIVE_NOTIFICATIONS.remove(0);
+         }
       }
    }
 
-   public static void pushNotification(String str, String str2, NotificationLevel notificationLevel) {
+   public static void pushNotification(String title, String description, NotificationLevel level) {
       if (!Minecraft.getMinecraft().isCallingFromMinecraftThread()) {
-         PacketThreadUtil.runOnMainThreadImmediate(() -> enqueueOnMainThread(str, str2, notificationLevel));
+         PacketThreadUtil.runOnMainThreadImmediate(() -> addOrRefresh(title, description, level));
       } else {
-         addOrStackNotification(str, str2, notificationLevel);
+         addOrRefresh(title, description, level);
       }
    }
 
-
-   private static void addOrStackNotification(String str, String str2, NotificationLevel notificationLevel) {
-      if (Augustus.getInstance().getModuleManager().notifications.avoidDuplications.getValue()) {
-         for (HudNotification hudNotification : (Iterable<HudNotification>)(ACTIVE_NOTIFICATIONS)) {
-            if (hudNotification.getDescription().equals(str2) && hudNotification.getTitle().equals(str)) {
-               hudNotification.incrementStack();
+   private static void addOrRefresh(String title, String description, NotificationLevel level) {
+      Notifications module = Augustus.getInstance().getModuleManager().notifications;
+      if (module == null) {
+         return;
+      }
+      String cleanTitle = title == null ? "Notification" : title;
+      String cleanDescription = description;
+      if ("Default".equals(module.style.getSelectedValue()) && module.avoidDuplications.getValue()) {
+         for (HudNotification notification : ACTIVE_NOTIFICATIONS) {
+            if (notification.getTitle().equals(cleanTitle)
+               && (notification.getDescription() == null
+                  ? cleanDescription == null
+                  : notification.getDescription().equals(cleanDescription))) {
+               notification.refresh();
                return;
             }
          }
       }
-
-      ACTIVE_NOTIFICATIONS.add(new HudNotification(str, str2, notificationLevel));
+      float hold = (float)module.showDuration.getValue() * 1000.0F;
+      ACTIVE_NOTIFICATIONS.add(new HudNotification(cleanTitle, cleanDescription, level, null, hold));
+      int maximum = Math.max(1, (int)Math.round(module.maxStack.getValue()));
+      if ("Classic".equals(module.style.getSelectedValue()) || "LiquidWave".equals(module.style.getSelectedValue())) {
+         while (ACTIVE_NOTIFICATIONS.size() > maximum) {
+            ACTIVE_NOTIFICATIONS.remove(0);
+         }
+      }
    }
 }

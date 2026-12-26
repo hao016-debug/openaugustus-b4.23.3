@@ -1,3 +1,12 @@
+b4.24.1 (27.12.2026):
+-added the in-client MCP tuning bridge and standalone MCP server with revision-checked planning, transactional commits and explicit settings saves
+-improved generated module configuration validation, integrity checks, persistence and schema migration for legacy settings
+-fixed Blur and Shadow edge rendering, rounded-corner anti-aliasing and GL state cleanup
+-unified Notifications into Default, Old, Classic and LiquidWave styles with legacy OldNotification config migration
+-added the Music Player module with local MP3/FLAC playback, folder queue, shuffle, transport controls and FFmpeg-backed lossless decoding
+-added importable ID3 and Vorbis embedded lyrics with Enhanced LRC/SPL per-word timing and Chinese translation separation
+-added NeoRaven-style 3D world lyrics with smooth view following, distance control, post-process rendering and high-resolution glyph atlas
+
 b4.24.0 (19.12.2026):
 -added the WeaponModel render module with an external Block Delta weapon resource package
 -added first-person and third-person weapon models, animation, materials, effects and sounds

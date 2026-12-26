@@ -63,10 +63,6 @@ public class GuiIngameHook extends GuiIngame implements MC {
             GL11.glPopMatrix();
          }
 
-         if (ClientManagers.moduleManager.oldNotification.isToggled()) {
-            ClientManagers.moduleManager.oldNotification.renderNotifications(f);
-         }
-
          if (ClientManagers.moduleManager.fovArrows.isToggled()) {
             BlurShadowManager.enableOneShotPass(ClientManagers.moduleManager.fovArrows.blurShadowSettings.isBlurActive(), ClientManagers.moduleManager.fovArrows.blurShadowSettings.isShadowActive());
             BlurShadowManager.submitRenderTask(false, shaderRenderPass -> renderNotificationsPass(shaderRenderPass));

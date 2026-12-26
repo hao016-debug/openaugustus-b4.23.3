@@ -41,6 +41,14 @@ public class ModuleSettingsConfigSection extends AbstractFeatureConfigFile {
       super(new AbstractFeature[]{abstractFeature});
    }
 
+   @Override
+   public void deserializeObject(JsonObject json) {
+      // Automatic settings are loaded directly rather than through the named-config
+      // codec, so old module settings must be migrated here as well.
+      ConfigSchemaMigration.migrate(json);
+      super.deserializeObject(json);
+   }
+
    private static Boolean isAllowedInReadOnlyConfig(ConfigProperty configProperty) {
       if (configProperty instanceof Module) {
          return true;

@@ -1,6 +1,7 @@
 package net.augustus.modules.render;
 
 import java.awt.Color;
+import net.augustus.config.ModuleSettingsConfigSection;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.settings.BlurShadowSettings;
@@ -42,6 +43,13 @@ public class OldNotification extends Module {
       this.color2 = (ColorSetting)colorSetting.withVisibility(condition5);
       this.blurShadowSettings = new BlurShadowSettings(this).withCustomShadowColor(Color.black);
       this.activeNotifications = new java.util.ArrayList();
+       // The standalone module is retired after its visual mode was merged into
+       // Notifications as the Old style. Keep the field as a legacy object, but do
+       // not register it as another module or generated configuration root.
+       Augustus.getInstance().getModuleRegistry().getModules().remove(this);
+       this.getCategorys().getModules().remove(this);
+       this.getCategorys().getDisplayModules().remove(this);
+       ModuleSettingsConfigSection.abstractFeature.getProperties().remove(this);
    }
 
    public void pushModuleToggleNotification(Module module) {

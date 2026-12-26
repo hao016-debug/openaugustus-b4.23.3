@@ -306,20 +306,15 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
          this.toggleAnimation.start(n, easeInOutBack, 1, false);
       }
 
-      if (mc.thePlayer != null && Augustus.getInstance().getModuleManager().oldNotification.isToggled()) {
-         Augustus.getInstance().getModuleManager().oldNotification.pushModuleToggleNotification(this);
-      }
-
       if (mc.thePlayer != null
          && !(this instanceof ClickGui)
          && Augustus.getInstance().getModuleManager().notifications != null
          && Augustus.getInstance().getModuleManager().notifications.isToggled()
          && NotificationCategoryOption.MODULE_TOGGLES.isSelected()) {
-         String str = this.isToggled() ? "§aenabled" : "§cdisabled";
          NotificationManager.pushNotification(
             this.getName2(),
-            str,
-            NotificationLevel.INFO
+         this.isToggled() ? "§aenabled" : "§cdisabled",
+            this.isToggled() ? NotificationLevel.SUCCESS : NotificationLevel.INFO
          );
       }
 
