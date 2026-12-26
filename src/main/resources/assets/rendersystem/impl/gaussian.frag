@@ -15,17 +15,6 @@ float gaussian(float x, float sigma) {
 
 void main() {
     vec2 uv = gl_FragCoord.xy / resolution;
-
-    float maskAlpha = texture2D(mask, uv).a;
-    if (maskAlpha <= 0.0) {
-        if (isFirstPass == 1) {
-            gl_FragColor = texture2D(tex, uv);
-        } else {
-            discard;
-        }
-        return;
-    }
-
     vec3 color = vec3(0.0);
     float totalWeight = 0.0;
 
@@ -39,5 +28,9 @@ void main() {
 
     color /= totalWeight;
 
-    gl_FragColor = vec4(color, 1.0);
+    float coverage = 1.0;
+    if (isFirstPass != 1) {
+        coverage = clamp(texture2D(mask, uv).a, 0.0, 1.0);
+    }
+    gl_FragColor = vec4(color, coverage);
 }

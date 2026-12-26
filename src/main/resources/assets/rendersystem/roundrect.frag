@@ -46,27 +46,18 @@ float sdRoundRectCorners(vec2 p, vec2 b, vec4 cornerRadii) {
     return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
 }
 
-/**
- * Antialiased step function using smoothstep
- * Creates smooth transitions at shape edges
- */
-float aastep(float threshold, float value) {
-    float afwidth = 0.7; // Fixed antialiasing width
-    return smoothstep(threshold - afwidth, threshold + afwidth, value);
-}
-
 void main() {
     // Get fragment coordinates from texture coordinates
     vec2 uv = gl_TexCoord[0].xy;
 
-    // Convert UV [0,1] to actual pixel coordinates
-    vec2 pixelPos = uv * size;
+    // Convert UV [0,1] to local shape coordinates
+    vec2 localPos = uv * size;
 
     // Calculate center of the rectangle
     vec2 center = size * 0.5;
 
     // Calculate position relative to center
-    vec2 p = pixelPos - center;
+    vec2 p = localPos - center;
 
     // Half-size for the SDF calculation
     vec2 halfSize = size * 0.5;
@@ -80,16 +71,18 @@ void main() {
         dist = sdRoundRect(p, halfSize, radius);
     }
 
+    // Use screen-space derivatives so the AA band stays about one physical
+    // pixel wide regardless of GUI scale or the active model-view transform.
+    float aaWidth = max(fwidth(dist) * 0.5, 0.0001);
+    float outerCoverage = 1.0 - smoothstep(-aaWidth, aaWidth, dist);
     float alpha;
 
     if (outline == 1) {
-        // Outline mode: alpha is 1 where distance is near lineWidth/2
-        float outerDist = dist;
-        float innerDist = dist + lineWidth;
-        alpha = aastep(0.0, -outerDist) - aastep(0.0, -innerDist);
+        // Outline mode keeps the inner edge antialiased with the same footprint.
+        float innerCoverage = 1.0 - smoothstep(-aaWidth, aaWidth, dist + lineWidth);
+        alpha = clamp(outerCoverage - innerCoverage, 0.0, 1.0);
     } else {
-        // Filled mode: alpha is 1 inside the shape
-        alpha = aastep(0.0, -dist);
+        alpha = outerCoverage;
     }
 
     // Reconstruct color from two vec2 uniforms

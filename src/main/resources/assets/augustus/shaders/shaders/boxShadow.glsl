@@ -1,9 +1,11 @@
 #version 120
 
 uniform sampler2D texture;
+uniform sampler2D shapeMask;
 uniform vec2 texelSize;
 uniform vec2 direction;
 uniform float radius;
+uniform int clipToShape;
 
 varying vec2 uv;
 
@@ -31,7 +33,12 @@ void main() {
         color /= totalWeight;
     }
 
-    gl_FragColor = vec4(color, totalAlpha);
+    float clip = 1.0;
+    if (clipToShape == 1) {
+        clip = 1.0 - clamp(texture2D(shapeMask, uv).a, 0.0, 1.0);
+    }
+
+    gl_FragColor = vec4(color, totalAlpha * clip);
 }
 
 

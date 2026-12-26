@@ -10,17 +10,6 @@ uniform vec2 resolution;
 
 void main() {
     vec2 uv = gl_FragCoord.xy / resolution;
-
-    float maskAlpha = texture2D(mask, uv).a;
-    if (maskAlpha <= 0.0) {
-        if (isFirstPass == 1) {
-            gl_FragColor = texture2D(tex, uv);
-        } else {
-            discard;
-        }
-        return;
-    }
-
     vec3 color = vec3(0.0);
 
     // Keep the kernel centered on an integer texel. Odd radii previously
@@ -33,5 +22,9 @@ void main() {
         iterations++;
     }
 
-    gl_FragColor = vec4(color / float(iterations), 1.0);
+    float coverage = 1.0;
+    if (isFirstPass != 1) {
+        coverage = clamp(texture2D(mask, uv).a, 0.0, 1.0);
+    }
+    gl_FragColor = vec4(color / float(iterations), coverage);
 }

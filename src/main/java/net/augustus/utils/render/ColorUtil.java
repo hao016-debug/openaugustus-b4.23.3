@@ -148,6 +148,13 @@ public class ColorUtil {
    }
 
    public static int resolvePassColor(ShaderRenderPass shaderRenderPass, int n) {
-      return shaderRenderPass == ShaderRenderPass.SHADOW ? withAlpha(n, 255) : n;
+      if (shaderRenderPass == ShaderRenderPass.SHADOW) {
+         return withAlpha(n, 255);
+      }
+      if (shaderRenderPass == ShaderRenderPass.BLUR && (n >>> 24) != 0) {
+         // Mask alpha is geometric coverage, not the widget's visible opacity.
+         return withAlpha(n, 255);
+      }
+      return n;
    }
 }

@@ -2,6 +2,7 @@ package net.augustus.settings;
 
 import net.augustus.Augustus;
 import net.augustus.ClientManagers;
+import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.ShaderRenderPass;
 import java.awt.Color;
 import java.util.Collections;
@@ -107,6 +108,8 @@ public class BlurShadowSettings extends SettingComposite {
       int n2;
       if (shaderRenderPass == ShaderRenderPass.SHADOW && this.useCustomShadowColor != null && this.useCustomShadowColor.getValue()) {
          n2 = this.customShadowColor.getColorInt((byte)0);
+      } else if (shaderRenderPass == ShaderRenderPass.BLUR) {
+         n2 = normalizeBlurMaskColor(n);
       } else {
          n2 = n;
       }
@@ -115,7 +118,14 @@ public class BlurShadowSettings extends SettingComposite {
    }
 
    public int resolvePassColor(ShaderRenderPass shaderRenderPass, int n, int n2) {
-      return shaderRenderPass == ShaderRenderPass.SHADOW && this.useCustomShadowColor != null && this.useCustomShadowColor.getValue() ? this.customShadowColor.getColorInt(n2) : n;
+      if (shaderRenderPass == ShaderRenderPass.SHADOW && this.useCustomShadowColor != null && this.useCustomShadowColor.getValue()) {
+         return this.customShadowColor.getColorInt(n2);
+      }
+      return shaderRenderPass == ShaderRenderPass.BLUR ? normalizeBlurMaskColor(n) : n;
+   }
+
+   private static int normalizeBlurMaskColor(int color) {
+      return (color >>> 24) != 0 ? ColorUtil.withAlpha(color, 255) : color;
    }
 
    public BlurShadowSettings removeShadowSetting(long l) {

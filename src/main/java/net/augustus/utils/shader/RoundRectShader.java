@@ -12,9 +12,18 @@ public class RoundRectShader {
    private boolean wasTexture2DEnabled;
    private final ShaderProgram shaderProgram;
    private boolean wasAlphaEnabled;
+   private int previousBlendSrcRgb;
+   private int previousBlendDstRgb;
+   private int previousBlendSrcAlpha;
+   private int previousBlendDstAlpha;
+   private float previousColorRed;
+   private float previousColorGreen;
+   private float previousColorBlue;
+   private float previousColorAlpha;
    private static RoundRectShader instance;
 
    public void drawRoundedRect2(float f, float f2, float f3, float f4, float f5, int n) {
+      f5 = this.clampRadius(f3, f4, f5);
       this.pushGlState();
       this.shaderProgram.bind();
       String str = "size";
@@ -50,16 +59,28 @@ public class RoundRectShader {
       this.wasBlendEnabled = GlStateManager.isBlendEnabled();
       this.wasTexture2DEnabled = GlStateManager.isTexture2DEnabled();
       this.wasAlphaEnabled = GlStateManager.isAlphaEnabled();
+      this.previousBlendSrcRgb = GlStateManager.getBlendSrcFactor();
+      this.previousBlendDstRgb = GlStateManager.getBlendDstFactor();
+      this.previousBlendSrcAlpha = GlStateManager.getBlendSrcFactorAlpha();
+      this.previousBlendDstAlpha = GlStateManager.getBlendDstFactorAlpha();
+      this.previousColorRed = GlStateManager.colorState.red;
+      this.previousColorGreen = GlStateManager.colorState.green;
+      this.previousColorBlue = GlStateManager.colorState.blue;
+      this.previousColorAlpha = GlStateManager.colorState.alpha;
       GlStateManager.enableAlpha();
       GlStateManager.enableBlend();
       GlStateManager.disableTexture2D();
-      GlStateManager.tryBlendFuncSeparate(770, 771, 1, 1);
+      GlStateManager.tryBlendFuncSeparate(770, 771, 1, 771);
       GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
    }
 
    public void drawRoundedOutline(
       float f, float f2, float f3, float f4, float f5, float f6, float f7, float f8, float f9, int n
    ) {
+      f6 = this.clampRadius(f3, f4, f6);
+      f7 = this.clampRadius(f3, f4, f7);
+      f8 = this.clampRadius(f3, f4, f8);
+      f9 = this.clampRadius(f3, f4, f9);
       this.pushGlState();
       this.shaderProgram.bind();
       String str = "size";
@@ -84,6 +105,7 @@ public class RoundRectShader {
    public void drawRoundedOutline2(
       float f, float f2, float f3, float f4, float f5, float f6, boolean flag, boolean flag2, boolean flag3, boolean flag4, int n
    ) {
+      f5 = this.clampRadius(f3, f4, f5);
       this.pushGlState();
       this.shaderProgram.bind();
       String str = "size";
@@ -110,6 +132,10 @@ public class RoundRectShader {
    }
 
    public void drawRoundedRect2(float f, float f2, float f3, float f4, float f5, float f6, float f7, float f8, int n) {
+      f5 = this.clampRadius(f3, f4, f5);
+      f6 = this.clampRadius(f3, f4, f6);
+      f7 = this.clampRadius(f3, f4, f7);
+      f8 = this.clampRadius(f3, f4, f8);
       this.pushGlState();
       this.shaderProgram.bind();
       String str = "size";
@@ -154,12 +180,30 @@ public class RoundRectShader {
          GlStateManager.enableTexture2D();
       }
 
-      if (!this.wasAlphaEnabled) {
+      if (this.wasAlphaEnabled) {
+         GlStateManager.enableAlpha();
+      } else {
          GlStateManager.disableAlpha();
       }
 
-      if (!this.wasBlendEnabled) {
+      GlStateManager.tryBlendFuncSeparate(
+         this.previousBlendSrcRgb, this.previousBlendDstRgb,
+         this.previousBlendSrcAlpha, this.previousBlendDstAlpha
+      );
+      if (this.wasBlendEnabled) {
+         GlStateManager.enableBlend();
+      } else {
          GlStateManager.disableBlend();
+      }
+
+      if (this.previousColorRed >= 0.0F && this.previousColorGreen >= 0.0F
+         && this.previousColorBlue >= 0.0F && this.previousColorAlpha >= 0.0F) {
+         GlStateManager.color(
+            this.previousColorRed, this.previousColorGreen,
+            this.previousColorBlue, this.previousColorAlpha
+         );
+      } else {
+         GlStateManager.resetColor();
       }
    }
 
@@ -194,6 +238,11 @@ public class RoundRectShader {
       this.shaderProgram.setUniform2f(str2, f4, f);
    }
 
+   private float clampRadius(float width, float height, float radius) {
+      float maxRadius = Math.min(Math.abs(width), Math.abs(height)) * 0.5F;
+      return Math.max(0.0F, Math.min(radius, maxRadius));
+   }
+
    private void drawQuad(float f, float f2, float f3, float f4) {
       Tessellator instance2 = Tessellator.getInstance();
       WorldRenderer worldRenderer = instance2.getWorldRenderer();
@@ -206,6 +255,7 @@ public class RoundRectShader {
    }
 
    public void drawRoundedOutline2(float f, float f2, float f3, float f4, float f5, float f6, int n) {
+      f5 = this.clampRadius(f3, f4, f5);
       this.pushGlState();
       this.shaderProgram.bind();
       String str = "size";
@@ -243,6 +293,7 @@ public class RoundRectShader {
    }
 
    public void drawRoundedRect2(float f, float f2, float f3, float f4, float f5, boolean flag, boolean flag2, boolean flag3, boolean flag4, int n) {
+      f5 = this.clampRadius(f3, f4, f5);
       this.pushGlState();
       this.shaderProgram.bind();
       String str = "size";

@@ -6,9 +6,9 @@ uniform vec2 resolution;
 
 void main() {
     vec2 uv = gl_FragCoord.xy / resolution.xy;
-    if (texture2D(shapes, uv).a > 0.0) {
-        gl_FragColor = texture2D(tex, uv);
-    } else {
+    float coverage = clamp(texture2D(shapes, uv).a, 0.0, 1.0);
+    if (coverage <= 0.0) {
         discard;
     }
+    gl_FragColor = vec4(texture2D(tex, uv).rgb, coverage);
 }

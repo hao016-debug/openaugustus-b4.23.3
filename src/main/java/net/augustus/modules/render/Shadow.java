@@ -14,7 +14,6 @@ import net.augustus.settings.ColorSetting;
 import net.augustus.utils.render.ResizableFramebuffer;
 import net.augustus.utils.render.RenderRegion;
 import net.augustus.settings.options.ShadowItemOption;
-import net.augustus.render.StencilUtil;
 import net.augustus.utils.combat.TargetFilterPresets;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.events.listeners.RenderEntityListener;
@@ -73,6 +72,10 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
       this.horizontalPassFramebuffer = new ResizableFramebuffer(mc.displayWidth, mc.displayHeight, false);
       this.verticalPassFramebuffer = new ResizableFramebuffer(mc.displayWidth, mc.displayHeight, false);
       this.shadowMaskFramebuffer = new ResizableFramebuffer(mc.displayWidth, mc.displayHeight, true);
+      this.shadowMaskFramebuffer.setFramebufferColor(0.0F, 0.0F, 0.0F, 0.0F);
+      this.shadowMaskFramebuffer.bindFramebuffer(true);
+      this.shadowMaskFramebuffer.clearBoundFramebuffer();
+      mc.getFramebuffer().bindFramebuffer(false);
       this.shadowShader = new ResourceShaderProgram("vertex.vert", this.getFragmentShaderPath());
       this.shadowShaderFragment = this.getFragmentShaderPath();
    }
@@ -228,17 +231,19 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
          try {
             this.shadowShader.bind();
             this.uploadShaderUniforms();
+            GlStateManager.setActiveTexture(33985);
+            GlStateManager.bindTexture(this.shadowMaskFramebuffer.framebufferTexture);
+            GlStateManager.setActiveTexture(33984);
             float width = (float)scaledWidthDouble;
             float height = (float)scaledHeightDouble;
             this.renderBlurPass(0, this.shadowMaskFramebuffer.framebufferTexture, this.horizontalPassFramebuffer, width, height);
             this.renderBlurPass(1, this.horizontalPassFramebuffer.framebufferTexture, this.verticalPassFramebuffer, width, height);
             this.shadowShader.unbind();
-            StencilUtil.initStencilToWrite();
-            StencilUtil.beginStencilWrite();
-            this.drawFullscreenTexture(this.shadowMaskFramebuffer.framebufferTexture, scaledWidthDouble, scaledHeightDouble);
-            StencilUtil.readStencilBuffer(0);
+            GlStateManager.setActiveTexture(33985);
+            GlStateManager.bindTexture(0);
+            GlStateManager.setActiveTexture(33984);
+            mc.getFramebuffer().bindFramebuffer(true);
             this.drawFullscreenTexture(this.verticalPassFramebuffer.framebufferTexture, scaledWidthDouble, scaledHeightDouble);
-            StencilUtil.uninitStencilBuffer();
          } finally {
             if (scissor) {
                GL11.glDisable(GL11.GL_SCISSOR_TEST);
@@ -261,6 +266,7 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
       framebuffer.clearBoundFramebuffer();
       String str = "direction";
       GL20.glUniform2f(this.shadowShader.getUniformLocation(str), (float)(1 - n), (float)n);
+      GL20.glUniform1i(this.shadowShader.getUniformLocation("clipToShape"), n);
       GL11.glBindTexture(3553, n2);
       this.shadowShader.drawFullscreenQuad(width, height);
    }
@@ -270,7 +276,9 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
       GL20.glUniform2f(this.shadowShader.getUniformLocation(str), 1.0F / (float)mc.displayWidth, 1.0F / (float)mc.displayHeight);
       String str2 = "texture";
       GL20.glUniform1i(this.shadowShader.getUniformLocation(str2), 0);
-      float value = (float)this.sigma.getValue();
+      String shapeMask = "shapeMask";
+      GL20.glUniform1i(this.shadowShader.getUniformLocation(shapeMask), 1);
+      float value = Math.max((float)this.sigma.getValue(), 0.1F);
       String shadowMode2 = this.getShadowMode();
       if (shadowMode2.equals("Box")) {
          String str3 = "radius";

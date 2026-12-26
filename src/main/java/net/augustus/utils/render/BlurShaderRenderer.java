@@ -26,6 +26,13 @@ public class BlurShaderRenderer {
       this.mc = Minecraft.getMinecraft();
       this.guiMaskFramebuffer = new ResizableFramebuffer(this.mc.displayWidth, this.mc.displayHeight, true);
       this.hudMaskFramebuffer = new ResizableFramebuffer(this.mc.displayWidth, this.mc.displayHeight, true);
+      this.guiMaskFramebuffer.setFramebufferColor(0.0F, 0.0F, 0.0F, 0.0F);
+      this.hudMaskFramebuffer.setFramebufferColor(0.0F, 0.0F, 0.0F, 0.0F);
+      this.guiMaskFramebuffer.bindFramebuffer(true);
+      this.guiMaskFramebuffer.clearBoundFramebuffer();
+      this.hudMaskFramebuffer.bindFramebuffer(true);
+      this.hudMaskFramebuffer.clearBoundFramebuffer();
+      this.mc.getFramebuffer().bindFramebuffer(Minecraft.isRunningOnMac);
       this.cutoutShader = new ShaderProgram(RenderSystemAssetLoader.loadAssetString("legacy.vert"), RenderSystemAssetLoader.loadAssetString("cutout.frag"));
    }
 
@@ -119,8 +126,19 @@ public class BlurShaderRenderer {
                float f5 = (float)framebuffer.framebufferTextureHeight;
                float f7 = 0.0F;
                float f8 = 0.0F;
-               this.cutoutShader.drawQuad(f8, f7, f4, f5);
-               this.cutoutShader.unbind();
+               int previousSrcRgb = GlStateManager.getBlendSrcFactor();
+               int previousDstRgb = GlStateManager.getBlendDstFactor();
+               int previousSrcAlpha = GlStateManager.getBlendSrcFactorAlpha();
+               int previousDstAlpha = GlStateManager.getBlendDstFactorAlpha();
+               GlStateManager.enableBlend();
+               GlStateManager.tryBlendFuncSeparate(770, 771, 1, 771);
+               try {
+                  this.cutoutShader.drawQuad(f8, f7, f4, f5);
+               } finally {
+                  this.cutoutShader.unbind();
+                  GlStateManager.tryBlendFuncSeparate(previousSrcRgb, previousDstRgb, previousSrcAlpha, previousDstAlpha);
+                  GlStateManager.disableBlend();
+               }
             } else {
                blurMode.applyMaskedBlur(this.mc.getFramebuffer(), framebuffer, n);
             }
