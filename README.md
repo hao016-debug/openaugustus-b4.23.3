@@ -78,7 +78,7 @@ Bridge 只接受本机连接并使用每次启动随机生成的令牌，不要�
 
 ### 武器模型资源（可选）
 
-1. 从同一 Release 下载 `blockdelta-config-assets.zip`，不要解压。
+1. 从 `v4.24.1-geist` Release 下载 `blockdelta-config-assets.zip`，不要解压；后续版本不再重复上传该资源包。
 2. 放到 `<游戏目录>/config/model/blockdelta-config-assets.zip`。
 3. 启动后进入 `Render > WeaponModel` 启用，手持剑或斧即可查看模型。
 4. 若资源位于其他位置，可将压缩包绝对路径，或包含 `weapon/w01` 的解压目录，写入 `<游戏目录>/config/model/blockdelta_path.txt`。

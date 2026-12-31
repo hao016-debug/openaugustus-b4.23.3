@@ -1,3 +1,12 @@
+b4.24.2 (01.01.2027):
+-added JelloBounce visual styles for Hotbar, PotionHUD, Scoreboard, TargetHUD and Notifications
+-added font selectors, custom font support and optional font shadows for JelloBounce HUD modules
+-added a color picker for the JelloBounce Hotbar selection slider, plus configurable status colors and an optional experience bar
+-added KillAura AutoBlock Predict2 with hurt-resist timing, ping compensation and optional pre/post block lag
+-improved JelloBounce PotionHUD rendering and HUD layout performance
+-fixed enchanted inventory items rendering a solid black square instead of a transparent slot background
+-fixed font clarity, Unicode glyph coverage and JelloBounce HUD state isolation
+
 b4.24.1 (27.12.2026):
 -added the in-client MCP tuning bridge and standalone MCP server with revision-checked planning, transactional commits and explicit settings saves
 -improved generated module configuration validation, integrity checks, persistence and schema migration for legacy settings

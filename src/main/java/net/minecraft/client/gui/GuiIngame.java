@@ -396,6 +396,7 @@ public class GuiIngame extends Gui {
       ScaledResolution sr = new ScaledResolution(this.mc);
       int scaledWidth = sr.getScaledWidth();
       int scaledHeight = sr.getScaledHeight();
+      boolean jelloHotbarActive = ClientManagers.moduleManager != null && ClientManagers.moduleManager.hotbar.shouldReplaceVanillaHud();
       this.mc.entityRenderer.setupOverlayRendering(sr);
       RenderListener.onRender(f, sr, RenderPassType.RENDER2D_PRE);
       GlStateManager.enableBlend();
@@ -454,7 +455,7 @@ public class GuiIngame extends Gui {
 
       this.renderBossHealth();
       this.mc.mcProfiler.endSection();
-      if (this.mc.playerController.shouldDrawHUD()) {
+      if (this.mc.playerController.shouldDrawHUD() && !jelloHotbarActive) {
          this.renderPlayerStats(
             ClientManagers.moduleManager.hotbar.isToggled()
                ? new ScaledResolution(
@@ -488,7 +489,7 @@ public class GuiIngame extends Gui {
       int n2 = scaledWidth / 2 - 91;
       if (this.mc.thePlayer.isRidingHorse()) {
          this.renderHorseJumpBar(sr, n2);
-      } else if (this.mc.playerController.gameIsSurvivalOrAdventure()) {
+      } else if (this.mc.playerController.gameIsSurvivalOrAdventure() && !jelloHotbarActive) {
          GL11.glPushMatrix();
          if (ClientManagers.moduleManager.hotbar.isToggled()) {
             GL11.glScaled((double)(1.0F / (float)sr.getScaleFactor()), (double)(1.0F / (float)sr.getScaleFactor()), 1.0);
@@ -508,7 +509,7 @@ public class GuiIngame extends Gui {
          GL11.glPopMatrix();
       }
 
-      if (this.mc.gameSettings.heldItemTooltips && !this.mc.playerController.isSpectator() && !ClientManagers.moduleManager.antiStrike.shouldHideTooltips()) {
+      if (this.mc.gameSettings.heldItemTooltips && !this.mc.playerController.isSpectator() && !ClientManagers.moduleManager.antiStrike.shouldHideTooltips() && !jelloHotbarActive) {
          GL11.glPushMatrix();
          if (ClientManagers.moduleManager.hotbar.isToggled()) {
             GL11.glScaled((double)(1.0F / (float)sr.getScaleFactor()), (double)(1.0F / (float)sr.getScaleFactor()), 1.0);
@@ -534,7 +535,7 @@ public class GuiIngame extends Gui {
          this.renderDemo(sr);
       }
 
-      if (this.recordPlayingUpFor > 0) {
+      if (this.recordPlayingUpFor > 0 && !jelloHotbarActive) {
          this.mc.mcProfiler.startSection("overlayMessage");
          float f4 = (float)this.recordPlayingUpFor - f;
          int n3 = (int)(f4 * 255.0F / 20.0F);
@@ -723,6 +724,9 @@ public class GuiIngame extends Gui {
       this.recordPlaying = str;
       this.recordPlayingUpFor = 60;
       this.recordIsPlaying = flag;
+      if (ClientManagers.moduleManager != null) {
+         ClientManagers.moduleManager.hotbar.onOverlayMessage(str, flag);
+      }
    }
 
    public void renderHotbarItemStack(ItemStack stack, int n, int n2, float f) {

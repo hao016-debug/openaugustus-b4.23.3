@@ -49,7 +49,7 @@ public class GuiIngameHook extends GuiIngame implements MC {
       this.disableVignette = false;
 
       try {
-         if (ClientManagers.moduleManager.hotbar.isToggled() && ClientManagers.moduleManager.hotbar.armor.getValue()) {
+         if (ClientManagers.moduleManager.hotbar.isToggled() && !ClientManagers.moduleManager.hotbar.isJelloBounceMode() && ClientManagers.moduleManager.hotbar.armor.getValue()) {
             GL11.glPushMatrix();
             GL11.glScaled((double)(1.0F / (float)sr.getScaleFactor()), (double)(1.0F / (float)sr.getScaleFactor()), 1.0);
             GL11.glScaled(ClientManagers.moduleManager.hotbar.hotbarScale.getValue(), ClientManagers.moduleManager.hotbar.hotbarScale.getValue(), 1.0);

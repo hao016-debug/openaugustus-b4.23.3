@@ -9,6 +9,7 @@ import net.augustus.font.FontManager;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.render.RenderUtil;
+import net.augustus.render.JelloBounceText;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.ColorSetting;
 import net.augustus.settings.DoubleValue;
@@ -24,17 +25,36 @@ import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.ShaderRenderPass;
 import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 
-/** Unified notifications with Default, Old, Classic and LiquidWave styles. */
+/** Unified notifications with Default, Old, Classic, LiquidWave and JelloBounce styles. */
 public class Notifications extends Module implements RenderListener {
    private static final float NEO_HEIGHT = 34.0F;
    private static final float NEO_GAP = 5.0F;
    private static final float NEO_RADIUS = 12.0F;
    private static final float NEO_MARGIN = 10.0F;
+   private static final float JELLO_MIN_WIDTH = 250.0F;
+   private static final float JELLO_MAX_WIDTH = 360.0F;
+   private static final float JELLO_HEIGHT = 54.0F;
+   private static final float JELLO_GAP = 7.0F;
+   private static final float JELLO_RADIUS = 12.0F;
+   private static final float JELLO_ICON_SIZE = 40.0F;
+   private static final float JELLO_TEXT_OFFSET = 61.0F;
+   private static final float JELLO_ENTER_OFFSET = 50.0F;
+   private static final String JELLO_FONT = "SFPro";
+   private static final ResourceLocation JELLO_SUCCESS =
+      new ResourceLocation("augustus", "hud/jello/notification-success.png");
+   private static final ResourceLocation JELLO_ERROR =
+      new ResourceLocation("augustus", "hud/jello/notification-error.png");
+   private static final ResourceLocation JELLO_INFO =
+      new ResourceLocation("augustus", "hud/jello/notification-info.png");
+   private static final ResourceLocation JELLO_TOGGLE =
+      new ResourceLocation("augustus", "hud/jello/notification-toggle.png");
    private static final String[] COLOR_MODES = new String[]{"Client color", "Notification type", "Fade", "Blank"};
 
    public final BooleanValue blur;
@@ -71,7 +91,8 @@ public class Notifications extends Module implements RenderListener {
 
    public Notifications() {
       super("Notifications", "Benachrichtigungen", Color.WHITE, Categorys.RENDER);
-      this.style = new StringValue(this, "Style", "Default", new String[]{"Default", "Old", "Classic", "LiquidWave"});
+      this.style = new StringValue(this, "Style", "Default",
+         new String[]{"Default", "Old", "Classic", "LiquidWave", "JelloBounce"});
       this.blur = new BooleanValue(this, "Blur", true);
       this.shadow = (BooleanValue)new BooleanValue(this, "Shadow", true).withVisibility(() -> !this.isDefaultStyle());
       this.avoidDuplications = (BooleanValue)new BooleanValue(this, "AvoidDuplications", true).withVisibility(this::isDefaultStyle);
@@ -92,10 +113,10 @@ public class Notifications extends Module implements RenderListener {
       this.oldColor = (ColorSetting)new ColorSetting(this, "Color", Augustus.getInstance().getClientColor()).withVisibility(this::isOldStyle);
 
       this.waveColor = (ColorSetting)new ColorSetting(this, "WaveColor", new Color(110, 138, 195, 255)).withVisibility(this::isLiquidWave);
-      this.scale = new DoubleValue(this, "Scale", 0.85, 0.5, 2.0, 2).visibleWhen(this::isNeoStyle);
-      this.positionX = new DoubleValue(this, "PositionX", 82.0, 0.0, 100.0, 2).visibleWhen(this::isNeoStyle);
-      this.positionY = new DoubleValue(this, "PositionY", 8.0, 0.0, 100.0, 2).visibleWhen(this::isNeoStyle);
-      this.maxStack = new DoubleValue(this, "MaxStack", 5.0, 1.0, 10.0, 0).visibleWhen(this::isNeoStyle);
+      this.scale = new DoubleValue(this, "Scale", 0.85, 0.5, 2.0, 2).visibleWhen(this::isPositionedStyle);
+      this.positionX = new DoubleValue(this, "PositionX", 82.0, 0.0, 100.0, 2).visibleWhen(this::isPositionedStyle);
+      this.positionY = new DoubleValue(this, "PositionY", 8.0, 0.0, 100.0, 2).visibleWhen(this::isPositionedStyle);
+      this.maxStack = new DoubleValue(this, "MaxStack", 5.0, 1.0, 10.0, 0).visibleWhen(this::isPositionedStyle);
       this.progressBar = (BooleanValue)new BooleanValue(this, "ProgressBar", true).withVisibility(this::isNeoStyle);
       this.subtitle = (BooleanValue)new BooleanValue(this, "Subtitle", true).withVisibility(this::isNeoStyle);
       this.setToggled(true, false);
@@ -111,6 +132,14 @@ public class Notifications extends Module implements RenderListener {
 
    private boolean isNeoStyle() {
       return this.style != null && (this.style.getSelectedValue().equals("Classic") || this.style.getSelectedValue().equals("LiquidWave"));
+   }
+
+   private boolean isJelloBounceStyle() {
+      return this.style != null && this.style.getSelectedValue().equals("JelloBounce");
+   }
+
+   private boolean isPositionedStyle() {
+      return this.isNeoStyle() || this.isJelloBounceStyle();
    }
 
    private boolean isLiquidWave() {
@@ -179,6 +208,8 @@ public class Notifications extends Module implements RenderListener {
             for (HudNotification entry : drawn) {
                this.drawOldForeground(entry, resolution);
             }
+         } else if (selected.equals("JelloBounce")) {
+            this.drawJelloStyle(drawn, resolution, guiLayer);
          } else {
             this.drawNeoStyle(drawn, resolution, guiLayer, selected.equals("LiquidWave"));
          }
@@ -358,6 +389,161 @@ public class Notifications extends Module implements RenderListener {
          FontManager.esp32.drawString(geometry.status, (double)statusX, (double)textY, statusColor, false);
       }
       GlStateManager.popMatrix();
+   }
+
+   // ------------------------------------------------------------------ //
+   // JelloBounce style
+   // ------------------------------------------------------------------ //
+
+   private void drawJelloStyle(List<HudNotification> drawn, ScaledResolution resolution, boolean guiLayer) {
+      float widest = JELLO_MIN_WIDTH;
+      for (HudNotification entry : drawn) {
+         widest = Math.max(widest, this.jelloCardWidth(entry));
+      }
+      float totalHeight = drawn.size() * JELLO_HEIGHT + Math.max(0, drawn.size() - 1) * JELLO_GAP;
+      float screenWidth = resolution.getScaledWidth();
+      float screenHeight = resolution.getScaledHeight();
+      float chosenScale = Math.min((float)this.scale.getValue(), Math.min(
+         Math.max(1.0F, screenWidth - 20.0F) / widest,
+         Math.max(1.0F, screenHeight - 20.0F) / totalHeight
+      ));
+      chosenScale = Math.max(0.1F, chosenScale);
+      float originX = 10.0F + Math.max(0.0F, screenWidth - widest * chosenScale - 20.0F)
+         * NeoPalette.clamp((float)this.positionX.getValue(), 0.0F, 100.0F) / 100.0F;
+      float originY = 10.0F + Math.max(0.0F, screenHeight - totalHeight * chosenScale - 20.0F)
+         * NeoPalette.clamp((float)this.positionY.getValue(), 0.0F, 100.0F) / 100.0F;
+
+      for (int i = 0; i < drawn.size(); i++) {
+         HudNotification entry = drawn.get(drawn.size() - 1 - i);
+         float top = originY + i * (JELLO_HEIGHT + JELLO_GAP) * chosenScale;
+         this.drawJelloBackground(entry, originX, top, chosenScale, this.jelloCardWidth(entry), guiLayer);
+      }
+      if (guiLayer) {
+         BlurShadowManager.flushRenderQueues(resolution, true);
+      }
+      for (int i = 0; i < drawn.size(); i++) {
+         HudNotification entry = drawn.get(drawn.size() - 1 - i);
+         float top = originY + i * (JELLO_HEIGHT + JELLO_GAP) * chosenScale;
+         this.drawJelloForeground(entry, originX, top, chosenScale, this.jelloCardWidth(entry));
+      }
+   }
+
+   private float jelloCardWidth(HudNotification entry) {
+      String title = entry.getPlainTitle();
+      String message = entry.getPlainDescription();
+      float textWidth = JelloBounceText.width(title, JELLO_FONT, 16.0F);
+      if (message != null && !message.isEmpty()) {
+         textWidth = Math.max(textWidth, JelloBounceText.width(message, JELLO_FONT, 14.0F));
+      }
+      return NeoPalette.clamp(JELLO_TEXT_OFFSET + textWidth, JELLO_MIN_WIDTH, JELLO_MAX_WIDTH);
+   }
+
+   private void drawJelloBackground(HudNotification entry, float originX, float originY,
+                                    float chosenScale, float width, boolean guiLayer) {
+      float show = NeoPalette.clamp(entry.getShow(), 0.0F, 1.0F);
+      if (show <= 0.001F) {
+         return;
+      }
+      final int normal = NeoPalette.withAlpha(0xFF000000, 0.45F * show);
+      final int mask = 0xFF000000;
+      float slide = -(1.0F - show) * JELLO_ENTER_OFFSET * chosenScale;
+      GlStateManager.pushMatrix();
+      GlStateManager.translate(originX + slide, originY, 0.0F);
+      GlStateManager.scale(chosenScale, chosenScale, 1.0F);
+      BlurShadowManager.enableOneShotPass(this.useBlur(), this.useShadow(guiLayer));
+      BlurShadowManager.submitRenderTask(false, renderPass -> {
+         int color = renderPass == ShaderRenderPass.NONE ? normal : mask;
+         RenderUtil.drawRoundedRect(0.0F, 0.0F, width, JELLO_HEIGHT, JELLO_RADIUS, 1, color);
+      });
+      GlStateManager.popMatrix();
+   }
+
+   private void drawJelloForeground(HudNotification entry, float originX, float originY,
+                                    float chosenScale, float width) {
+      float show = NeoPalette.clamp(entry.getShow(), 0.0F, 1.0F);
+      if (show <= 0.001F) {
+         return;
+      }
+      float slice = -(1.0F - show) * JELLO_ENTER_OFFSET * chosenScale;
+      float textWidth = Math.max(0.0F, width - JELLO_TEXT_OFFSET);
+      String title = this.fitJelloText(entry.getPlainTitle(), 16.0F, textWidth);
+      String message = entry.getPlainDescription();
+      message = message == null || message.isEmpty() ? "" : this.fitJelloText(message, 14.0F, textWidth);
+      GlStateManager.pushMatrix();
+      GlStateManager.translate(originX + slice, originY, 0.0F);
+      GlStateManager.scale(chosenScale, chosenScale, 1.0F);
+      this.drawJelloIcon(entry, show);
+      JelloBounceText.beginBatch();
+      JelloBounceText.draw(title, 54.0F, 7.0F, JELLO_FONT, 16.0F,
+         NeoPalette.withAlpha(0xFFFFFFFF, show), true);
+      if (!message.isEmpty()) {
+         JelloBounceText.draw(message, 54.0F, 25.0F, JELLO_FONT, 14.0F,
+            NeoPalette.withAlpha(0xFFCBD1E3, show), true);
+      }
+      JelloBounceText.endBatch();
+      GlStateManager.popMatrix();
+   }
+
+   private void drawJelloIcon(HudNotification entry, float alpha) {
+      String message = entry.getPlainDescription();
+      boolean enabled = message != null && (message.equalsIgnoreCase("enabled") || message.equalsIgnoreCase("toggled"));
+      boolean disabled = message != null && message.equalsIgnoreCase("disabled");
+      float iconLeft = 7.0F;
+      float iconTop = 7.0F;
+      if (enabled || disabled) {
+         this.drawJelloTexture(JELLO_TOGGLE, iconLeft + 11.0F, iconTop + 15.0F, 18, 10, 72, 40, alpha);
+         float knobCenterX = iconLeft + JELLO_ICON_SIZE * (enabled ? 0.62F : 0.38F);
+         float knobCenterY = iconTop + JELLO_ICON_SIZE / 2.0F;
+         RenderUtil.drawRoundedRect(knobCenterX - 5.0F, knobCenterY - 5.0F,
+            knobCenterX + 5.0F, knobCenterY + 5.0F, 5.0F, 1,
+            NeoPalette.withAlpha(0xFFFFFFFF, alpha));
+         return;
+      }
+
+      if (entry.getLevel() == NotificationLevel.SUCCESS) {
+         this.drawJelloTexture(JELLO_SUCCESS, iconLeft + 11.5F, iconTop + 14.0F, 17, 12, 68, 48, alpha);
+      } else if (entry.getLevel() == NotificationLevel.ERROR) {
+         this.drawJelloTexture(JELLO_ERROR, iconLeft + 13.0F, iconTop + 14.0F, 14, 12, 56, 48, alpha);
+      } else {
+         this.drawJelloTexture(JELLO_INFO, iconLeft + 16.5F, iconTop + 11.5F, 7, 17, 28, 68, alpha);
+      }
+   }
+
+   private void drawJelloTexture(ResourceLocation texture, float x, float y, int destinationWidth,
+                                 int destinationHeight, int sourceWidth, int sourceHeight, float alpha) {
+      GlStateManager.enableTexture2D();
+      GlStateManager.enableBlend();
+      GlStateManager.tryBlendFuncSeparate(770, 771, 1, 771);
+      GlStateManager.color(1.0F, 1.0F, 1.0F, alpha);
+      mc.getTextureManager().bindTexture(texture);
+      int oldMin = GL11.glGetTexParameteri(3553, 10241);
+      int oldMag = GL11.glGetTexParameteri(3553, 10240);
+      GL11.glTexParameteri(3553, 10241, 9729);
+      GL11.glTexParameteri(3553, 10240, 9729);
+      Gui.drawScaledCustomSizeModalRect(Math.round(x), Math.round(y), 0.0F, 0.0F, sourceWidth, sourceHeight,
+         destinationWidth, destinationHeight, (float)sourceWidth, (float)sourceHeight);
+      GL11.glTexParameteri(3553, 10241, oldMin);
+      GL11.glTexParameteri(3553, 10240, oldMag);
+      GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+   }
+
+   private String fitJelloText(String text, float fontSize, float maxWidth) {
+      if (text == null || JelloBounceText.width(text, JELLO_FONT, fontSize) <= maxWidth) {
+         return text == null ? "" : text;
+      }
+      String suffix = "...";
+      int low = 0;
+      int high = text.length();
+      while (low < high) {
+         int middle = (low + high + 1) >>> 1;
+         String candidate = text.substring(0, middle) + suffix;
+         if (JelloBounceText.width(candidate, JELLO_FONT, fontSize) <= maxWidth) {
+            low = middle;
+         } else {
+            high = middle - 1;
+         }
+      }
+      return text.substring(0, Math.max(0, low)) + suffix;
    }
 
    // ------------------------------------------------------------------ //

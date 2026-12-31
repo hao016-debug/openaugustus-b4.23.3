@@ -3,6 +3,7 @@ package net.augustus.font;
 import net.augustus.utils.render.GlStateSaver;
 import java.awt.Color;
 import java.awt.Font;
+import java.util.HashSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
@@ -17,6 +18,23 @@ public class UnicodeFontRenderer {
    private final UnicodeFont unicodeFont;
    private final GlStateSaver glStateSaver = GlStateSaver.create();
    private final float scaleFactor;
+   private final HashSet<String> ensuredTexts = new HashSet<String>();
+
+   public void ensureGlyphs(String text) {
+      if (text == null || text.isEmpty() || this.ensuredTexts.contains(text)) {
+         return;
+      }
+
+      try {
+         this.unicodeFont.addGlyphs(text);
+         this.unicodeFont.loadGlyphs();
+         if (this.ensuredTexts.size() > 4096) {
+            this.ensuredTexts.clear();
+         }
+         this.ensuredTexts.add(text);
+      } catch (Exception ignored) {
+      }
+   }
 
    public void loadGlyphs() {
       try {

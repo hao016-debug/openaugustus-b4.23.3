@@ -22,6 +22,10 @@ public final class Ease {
     public static final Ease EMPHASIZED_ACCELERATE = new Ease(0.3, 0.0, 1.0, 1.0);
     /** Onyx notification exit (render.misc.Util.IFACE). */
     public static final Ease NOTIFICATION_EXIT = new Ease(0.3, 0.0, 0.8, 0.15);
+    /** JelloBounce notification enter (Svelte expoOut). */
+    public static final Ease EXPO_OUT = new Ease(0.16, 1.0, 0.3, 1.0);
+    /** JelloBounce notification exit (Svelte cubicOut). */
+    public static final Ease CUBIC_OUT = new Ease(0.33, 1.0, 0.68, 1.0);
 
     private final double x1;
     private final double y1;

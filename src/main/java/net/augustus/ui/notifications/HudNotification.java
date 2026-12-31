@@ -36,8 +36,11 @@ public class HudNotification {
       this.remaining -= deltaMs;
       this.age += deltaMs;
       boolean expiredNeo = this.remaining <= 0.0F;
-      this.show.to(expiredNeo ? 0.0F : 1.0F, expiredNeo ? 200.0F : 300.0F,
-         expiredNeo ? Ease.NOTIFICATION_EXIT : Ease.EMPHASIZED);
+      boolean jelloBounce = "JelloBounce".equals(style);
+      this.show.to(expiredNeo ? 0.0F : 1.0F,
+         jelloBounce ? 500.0F : (expiredNeo ? 200.0F : 300.0F),
+         jelloBounce ? (expiredNeo ? Ease.CUBIC_OUT : Ease.EXPO_OUT)
+            : (expiredNeo ? Ease.NOTIFICATION_EXIT : Ease.EMPHASIZED));
       this.show.update(deltaMs);
       if ("Default".equals(style) && this.stackCount > 0) {
          this.age = Math.min(this.age, 750.0F);

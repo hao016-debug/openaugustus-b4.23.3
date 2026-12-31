@@ -1,12 +1,16 @@
 package net.augustus.modules.render;
 
 import java.awt.Color;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
+import net.augustus.modules.render.jello.JelloBouncePotionRenderer;
+import net.augustus.font.FontManager;
+import net.augustus.render.JelloBounceFont;
 import net.augustus.utils.render.ShaderRenderPass;
 import net.augustus.events.listeners.RenderListener;
 import net.augustus.settings.BlurShadowSettings;
@@ -18,7 +22,9 @@ import net.augustus.render.RenderUtil;
 import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.settings.BooleanValue;
+import net.augustus.settings.ActionSetting;
 import net.augustus.settings.DoubleValue;
+import net.augustus.settings.StringValue;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.renderer.GlStateManager;
@@ -28,25 +34,35 @@ import net.minecraft.potion.PotionEffect;
 import org.lwjgl.opengl.GL11;
 
 public class PotionHUD extends Module implements RenderListener {
-   private final DoubleValue xCoord;
-   private final DoubleValue yCoord;
-   private final DoubleValue scale;
+   public final StringValue mode;
+   public final StringValue font;
+   public final BooleanValue fontShadow;
+   public final ActionSetting openCustomFontFolder;
+   public final DoubleValue xCoord;
+   public final DoubleValue yCoord;
+   public final DoubleValue scale;
    private final DoubleValue margin;
    private final ColorSetting backgroundColor;
-   private final BooleanValue potionIcon;
-   private final BlurShadowSettings blurShadowSettings;
+   public final BooleanValue potionIcon;
+   public final BlurShadowSettings blurShadowSettings;
    private final MultiOptionSetting potionsToDisplay;
    private final Map potionOptionMap;
+   private final JelloBouncePotionRenderer jelloRenderer;
 
    public PotionHUD() {
        super("PotionHUD", "Tränke-ÜberlagerungsElemente", new Color(123, 252, 3), Categorys.RENDER);
+      this.mode = new StringValue(this, "Mode", "Default", new String[]{"Default", "JelloBounce"});
+      this.font = (StringValue)new StringValue(this, "Font", JelloBounceFont.MINECRAFT, JelloBounceFont.builtInOptions()).withVisibility(() -> this.isJelloBounceMode());
+      this.fontShadow = (BooleanValue)new BooleanValue(this, "FontShadow", true).withVisibility(() -> this.isJelloBounceMode());
+      this.openCustomFontFolder = (ActionSetting)new ActionSetting(this, "OpenCustomFontFolder", JelloBounceFont::openFolder).withVisibility(() -> this.isJelloBounceMode());
       this.xCoord = new DoubleValue(this, "X-Coord", 0.0, 0.0, 100.0, 2);
       this.yCoord = new DoubleValue(this, "Y-Coord", 0.0, 0.0, 100.0, 2);
       this.scale = new DoubleValue(this, "Scale", 2.0, 0.5, 4.0, 2);
-      this.margin = new DoubleValue(this, "Margin", 1.0, 0.0, 10.0, 0);
-      this.backgroundColor = new ColorSetting(this, "BackgroundColor", new Color(0, 0, 0, 150));
+      this.margin = (DoubleValue)new DoubleValue(this, "Margin", 1.0, 0.0, 10.0, 0).withVisibility(() -> !this.isJelloBounceMode());
+      this.backgroundColor = (ColorSetting)new ColorSetting(this, "BackgroundColor", new Color(0, 0, 0, 150)).withVisibility(() -> !this.isJelloBounceMode());
       this.potionIcon = new BooleanValue(this, "PotionIcon", true);
       this.blurShadowSettings = new BlurShadowSettings(this).withCustomShadowColor(Color.black);
+      this.jelloRenderer = new JelloBouncePotionRenderer();
       this.potionOptionMap = new HashMap();
       List list = PotionHudEffectOption.createAllOptions();
       this.potionsToDisplay = new MultiOptionSetting(this, "PotionsToDisplay", (SelectableOption[])list.toArray(new PotionHudEffectOption[0]));
@@ -54,10 +70,13 @@ public class PotionHUD extends Module implements RenderListener {
       for (PotionHudEffectOption potionHudEffectOption : (Iterable<PotionHudEffectOption>)(list)) {
          this.potionOptionMap.put(potionHudEffectOption.getPotion(), potionHudEffectOption);
       }
+      JelloBounceFont.refreshOptions(this.font);
    }
 
    @Override
    public void onEnable() {
+      FontManager.reloadCustomFonts();
+      JelloBounceFont.refreshOptions(this.font);
    }
 
    @Override
@@ -71,6 +90,11 @@ public class PotionHUD extends Module implements RenderListener {
 
    @Override
    public void onRender(float f, ScaledResolution sr) {
+      if (this.isJelloBounceMode()) {
+         this.jelloRenderer.render(this, this.getVisiblePotionEffects(), sr);
+         return;
+      }
+
       Collection activePotionEffects = mc.thePlayer.getActivePotionEffects();
       GL11.glPushMatrix();
       GL11.glScaled((double)(1.0F / (float)sr.getScaleFactor()), (double)(1.0F / (float)sr.getScaleFactor()), 1.0);
@@ -126,6 +150,31 @@ public class PotionHUD extends Module implements RenderListener {
 
       GL11.glPopMatrix();
       RenderUtil.resetGlColorState();
+   }
+
+   public boolean isJelloBounceMode() {
+      return this.mode.getSelectedValue().equals("JelloBounce");
+   }
+
+   private List<PotionEffect> getVisiblePotionEffects() {
+      ArrayList<PotionEffect> visibleEffects = new ArrayList<PotionEffect>();
+      if (mc.thePlayer == null) {
+         return visibleEffects;
+      }
+
+      for (PotionEffect potionEffect : (Iterable<PotionEffect>)mc.thePlayer.getActivePotionEffects()) {
+         Potion potion = Potion.potionTypes[potionEffect.getPotionID()];
+         if (potion == null) {
+            continue;
+         }
+
+         PotionHudEffectOption option = (PotionHudEffectOption)this.potionOptionMap.get(potion);
+         if (option == null || option.isSelected()) {
+            visibleEffects.add(potionEffect);
+         }
+      }
+
+      return visibleEffects;
    }
 
    private void renderEntryBackgroundPass(int n, int n2, int n3, int n4, int n5, int n6, ShaderRenderPass shaderRenderPass) {

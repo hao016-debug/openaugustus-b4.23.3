@@ -7,6 +7,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Random;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiFunction;
 
@@ -18,6 +19,7 @@ import net.augustus.utils.render.ShaderRenderPass;
 import net.augustus.utils.EntityCollidablePredicate;
 import net.augustus.events.listeners.LeftClickListener;
 import net.augustus.events.EventPacket;
+import net.augustus.events.EventPacketDelay;
 import net.augustus.events.listeners.ClickListener;
 import net.augustus.events.listeners.RenderListener;
 import net.augustus.settings.BlurShadowSettings;
@@ -83,6 +85,7 @@ import net.augustus.events.EventMouseMove;
 import net.augustus.render.RenderUtil;
 import net.augustus.modules.modes.killaura.unoise3.UNoise3SettingContext;
 import net.augustus.utils.TickCounter;
+import net.augustus.utils.network.ServerPingUtil;
 import net.augustus.utils.BoundedHistoryList;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.modules.combat.helper.ClickSpeedMonitor;
@@ -96,6 +99,7 @@ import net.augustus.ai.AiRotationPredictor;
 import net.augustus.events.listeners.RayCastListener;
 import net.augustus.settings.TargetSelectionSettings;
 import net.augustus.events.listeners.PacketListener;
+import net.augustus.events.listeners.PacketDelayListener;
 import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.events.EventMotion;
 import net.augustus.utils.rotation.Rotation;
@@ -123,6 +127,7 @@ import net.minecraft.network.play.client.C02PacketUseEntity;
 import net.minecraft.network.play.client.C03PacketPlayer;
 import net.minecraft.network.play.client.C0APacketAnimation;
 import net.minecraft.network.play.server.S08PacketPlayerPosLook;
+import net.minecraft.network.play.server.S19PacketEntityStatus;
 import net.minecraft.network.play.server.S0BPacketAnimation;
 import net.minecraft.potion.Potion;
 import net.minecraft.util.AxisAlignedBB;
@@ -148,6 +153,7 @@ public class KillAura
    RenderListener,
    RayCastListener,
    PacketListener,
+   PacketDelayListener,
    MouseMoveListener,
    SilentSlotListener,
    MoveEntityListener {
@@ -279,6 +285,25 @@ public class KillAura
    public final BooleanValue onlyWhileSwingInProgress;
    public final BooleanValue onlyWhileHurt;
    public final DoubleValue unblockAAC;
+   public final DoubleValue predictHurtResistTicks;
+   public final DoubleValue predictEarlyTicks;
+   public final DoubleValue predictBlockTicks;
+   public final DoubleValue predictRandomEarlyTicks;
+   public final DoubleValue predictMaxPingCompTicks;
+   public final StringValue predictLagAfterBlockMode;
+   public final DoubleValue predictLagAfterBlockTime;
+   public final BooleanValue predictRequireLeftClick;
+   public final BooleanValue predictRequireRightClick;
+   private final Random predictRandom;
+   private boolean predictBlocking;
+   private boolean predictBlockingPhase;
+   private boolean predictPendingBlock;
+   private int predictPendingWaitTicks;
+   private int predictRemainingBlockTicks;
+   private boolean predictLagging;
+   private long predictLagMillisRemaining;
+   private long predictLastAttackNanos;
+   private double predictAverageHitDelayMs;
    public final BooleanValue preHit;
    public final BooleanValue smartPreHit;
    private final RandomizedRangeSettings prediction;
@@ -689,7 +714,8 @@ public class KillAura
             "AACOld",
             "Legit",
             "Bug",
-            "Test"
+            "Test",
+            "Predict2"
          },
          this.interactions
       );
@@ -707,6 +733,15 @@ public class KillAura
       this.onlyWhileSwingInProgress = (BooleanValue)booleanValue20.withVisibility(condition91);
       this.onlyWhileHurt = (BooleanValue)new BooleanValue(this, "OnlyWhileHurt", false, this.interactions).withVisibility(() -> this.isOnlyWhileHurtVisible());
       this.unblockAAC = new DoubleValue(this, "UnblockAAC", 4.0, 0.0, 10.0, 0, this.interactions).visibleWhen(() -> this.isUnblockAacVisible());
+      this.predictHurtResistTicks = new DoubleValue(this, "PredictHurtResistTicks", 10.0, 1.0, 20.0, 0, this.interactions).visibleWhen(() -> this.isPredict2Mode());
+      this.predictEarlyTicks = new DoubleValue(this, "PredictEarlyTicks", 3.0, 0.0, 8.0, 0, this.interactions).visibleWhen(() -> this.isPredict2Mode());
+      this.predictBlockTicks = new DoubleValue(this, "PredictBlockTicks", 5.0, 1.0, 12.0, 0, this.interactions).visibleWhen(() -> this.isPredict2Mode());
+      this.predictRandomEarlyTicks = new DoubleValue(this, "PredictRandomEarlyTicks", 1.0, 0.0, 4.0, 0, this.interactions).visibleWhen(() -> this.isPredict2Mode());
+      this.predictMaxPingCompTicks = new DoubleValue(this, "PredictMaxPingCompTicks", 4.0, 0.0, 8.0, 0, this.interactions).visibleWhen(() -> this.isPredict2Mode());
+      this.predictLagAfterBlockMode = (StringValue)new StringValue(this, "PredictLagAfterBlockMode", "None", new String[]{"None", "Post", "Pre"}, this.interactions).withVisibility(() -> this.isPredict2Mode());
+      this.predictLagAfterBlockTime = new DoubleValue(this, "PredictLagAfterBlockTime", 100.0, 0.0, 1000.0, 0, this.interactions).visibleWhen(() -> this.isPredictLagAfterBlockTimeVisible());
+      this.predictRequireLeftClick = (BooleanValue)new BooleanValue(this, "PredictRequireLeftClick", false, this.interactions).withVisibility(() -> this.isPredict2Mode());
+      this.predictRequireRightClick = (BooleanValue)new BooleanValue(this, "PredictRequireRightClick", false, this.interactions).withVisibility(() -> this.isPredict2Mode());
       this.preHit = new BooleanValue(this, "PreHit", true, this.clicking);
       BooleanValue booleanValue22 = new BooleanValue(this, "SmartPreHit", false, this.clicking);
       BooleanValue preHit2 = this.preHit;
@@ -863,6 +898,7 @@ public class KillAura
       this.appliedMouseDelta = new int[2];
       this.fractionalMouseDelta = new double[2];
       this.critLanded = false;
+      this.predictRandom = new Random();
       this.preHitEnduranceUsed = 0;
       this.preHitEnduranceExhausted = false;
       RotationUtil rotationUtil2 = this.rotationUtil;
@@ -875,6 +911,7 @@ public class KillAura
 
    @Override
    public void onEnable() {
+      this.resetPredict2(true);
       this.firstHitReady = true;
       this.currentRange = this.range2.getValue();
       this.lockViewMouseDelta[0] = this.lockViewMouseDelta[1] = 0;
@@ -914,6 +951,7 @@ public class KillAura
 
    @Override
    public void onDisable() {
+      this.resetPredict2(true);
       this.rotationTrailPoints.clear();
       this.lockViewMouseDelta[0] = this.lockViewMouseDelta[1] = 0;
       this.appliedMouseDelta[0] = this.appliedMouseDelta[1] = 0;
@@ -943,16 +981,38 @@ public class KillAura
       this.toggleEventSubscription((byte)34);
       this.toggleEventSubscription((byte)20);
       this.toggleEventSubscription((byte)17);
+      this.toggleEventSubscription((byte)25);
    }
 
    @Override
    public void onLoadWorld(EventLoadWorld event) {
+      this.resetPredict2(true);
+      this.predictAverageHitDelayMs = 0.0D;
+      this.predictLastAttackNanos = 0L;
       this.clearTargets();
       this.rerollRespawnDelays();
    }
 
    @Override
    public void onPacket(EventPacket event) {
+      Packet incomingPacket = event.getPacket();
+      if (incomingPacket instanceof S19PacketEntityStatus && this.isPredict2Mode() && mc.thePlayer != null) {
+         S19PacketEntityStatus statusPacket = (S19PacketEntityStatus)incomingPacket;
+         if (statusPacket.getOpCode() == 2 && statusPacket.getEntityId() == mc.thePlayer.getEntityId()) {
+            long nowNanos = System.nanoTime();
+            if (this.predictLastAttackNanos > 0L) {
+               double delayMs = (double)(nowNanos - this.predictLastAttackNanos) / 1000000.0D;
+               if (delayMs >= 0.0D && delayMs <= 500.0D) {
+                  this.predictAverageHitDelayMs = this.predictAverageHitDelayMs <= 0.0D
+                     ? delayMs
+                     : this.predictAverageHitDelayMs * 0.8D + delayMs * 0.2D;
+               }
+               this.predictLastAttackNanos = 0L;
+            }
+            this.onPredict2HurtPacket();
+         }
+      }
+
       if (this.critFix.getValue() && this.critFixPacketCheck.getValue()) {
          Packet packet = event.getPacket();
          if (packet instanceof S0BPacketAnimation && mc.theWorld != null) {
@@ -998,6 +1058,69 @@ public class KillAura
    public void onPacket2(EventPacket event) {
       if (event.getPacket() instanceof C03PacketPlayer && this.grimRangeActive && !BlockUtil.isScaffoldActiveAndValid()) {
          event.cancel();
+      }
+   }
+
+   @Override
+   public void onPacketDelay(EventPacketDelay event) {
+      if (this.isPredict2Mode() && this.predictLagging) {
+         event.setDelayed(true);
+      }
+   }
+
+   @Override
+   public void onTick3() {
+      if (!this.isPredict2Mode()) {
+         if (this.predictBlocking || this.predictBlockingPhase || this.predictPendingBlock || this.predictLagging) {
+            this.resetPredict2(true);
+         }
+         return;
+      }
+
+      if (mc.thePlayer == null || mc.theWorld == null) {
+         this.resetPredict2(true);
+         return;
+      }
+
+      if (this.predictLagging) {
+         this.predictLagMillisRemaining -= 50L;
+         if (this.predictLagMillisRemaining <= 0L && this.predictLagAfterBlockMode.getSelectedValue().equals("Pre")) {
+            this.flushPredictLag();
+         }
+      }
+
+      if (!this.canPredict2Operate()) {
+         this.resetPredict2(true);
+         return;
+      }
+
+      boolean wasBlocking = this.predictBlocking;
+      if (this.predictBlockingPhase) {
+         this.setPredictBlocking(true);
+         this.predictRemainingBlockTicks--;
+         if (this.predictRemainingBlockTicks <= 0) {
+            this.predictBlockingPhase = false;
+            this.predictRemainingBlockTicks = 0;
+         }
+      } else {
+         this.setPredictBlocking(false);
+         if (this.predictPendingBlock) {
+            if (this.predictPendingWaitTicks > 0) {
+               this.predictPendingWaitTicks--;
+            }
+            if (this.predictPendingWaitTicks <= 0) {
+               this.predictPendingBlock = false;
+               this.predictBlockingPhase = true;
+               this.predictRemainingBlockTicks = this.getPredictBlockHoldTicks();
+               this.predictPendingWaitTicks = 0;
+               this.setPredictBlocking(true);
+            }
+         }
+      }
+
+      if (wasBlocking && !this.predictBlocking && !this.predictLagging && !this.predictLagAfterBlockMode.getSelectedValue().equals("None")) {
+         this.predictLagging = true;
+         this.predictLagMillisRemaining = Math.round(this.predictLagAfterBlockTime.getValue());
       }
    }
 
@@ -1808,6 +1931,9 @@ public class KillAura
 
    @Override
    public void onTick4() {
+      if (this.isPredict2Mode() && this.predictLagging && this.predictLagMillisRemaining <= 0L && this.predictLagAfterBlockMode.getSelectedValue().equals("Post")) {
+         this.flushPredictLag();
+      }
       this.lastTickDurationMs = (int)Math.abs(this.lastTickTimestamp - System.currentTimeMillis());
       this.lastTickTimestamp = System.currentTimeMillis();
       this.appliedMouseDelta[0] = this.appliedMouseDelta[1] = 0;
@@ -1857,13 +1983,17 @@ public class KillAura
    }
 
    private boolean isEventBasedBlockMode(String str) {
-      return str.equals("AAC") || str.equals("Legit") || str.equals("None") || str.equals("Test");
+      return str.equals("AAC") || str.equals("Legit") || str.equals("None") || str.equals("Test") || str.equals("Predict2");
    }
 
    private void handleCombatClick(EventClick event) {
       if (this.target != null && !BlockUtil.isScaffoldActiveAndValid()) {
          boolean flag = this.canAttackTarget();
          int n = this.computeClickCount(flag);
+         if (this.isPredict2Mode()) {
+            this.handlePredict2Click(event, n);
+            return;
+         }
          if (!this.isEventBasedBlockMode(this.blockMode.getSelectedValue())
             && this.canAutoBlock()
             && mc.thePlayer.getCurrentEquippedItem() != null
@@ -2185,6 +2315,132 @@ public class KillAura
          && this.target.hurtTime == 0
          && System.currentTimeMillis() - this.target.lastDamageAttackTime > 75L
          && System.currentTimeMillis() - this.target.lastDamageAttackTime < 225L;
+   }
+
+   private boolean isPredict2Mode() {
+      return this.blockMode.getSelectedValue().equals("Predict2");
+   }
+
+   private boolean isPredictLagAfterBlockTimeVisible() {
+      return this.isPredict2Mode() && !this.predictLagAfterBlockMode.getSelectedValue().equals("None");
+   }
+
+   private boolean canPredict2Operate() {
+      if (mc.thePlayer == null || mc.theWorld == null || !this.canOperate() || this.target == null) {
+         return false;
+      }
+
+      ItemStack heldItem = mc.thePlayer.getCurrentEquippedItem();
+      if (heldItem == null || !(heldItem.getItem() instanceof ItemSword)) {
+         return false;
+      }
+      if (this.predictRequireLeftClick.getValue() && !mc.gameSettings.keyBindAttack.isKeyDown()) {
+         return false;
+      }
+      if (this.predictRequireRightClick.getValue() && !mc.gameSettings.keyBindUseItem.isKeyDown()) {
+         return false;
+      }
+      return true;
+   }
+
+   private void onPredict2HurtPacket() {
+      if (!this.isPredict2Mode()) {
+         return;
+      }
+
+      this.predictBlockingPhase = false;
+      this.predictRemainingBlockTicks = 0;
+      this.predictPendingWaitTicks = this.getInitialPredictWaitTicks();
+      this.predictPendingBlock = true;
+   }
+
+   private int getInitialPredictWaitTicks() {
+      int hurtResist = (int)Math.round(this.predictHurtResistTicks.getValue());
+      int early = (int)Math.round(this.predictEarlyTicks.getValue());
+      int randomMax = (int)Math.round(this.predictRandomEarlyTicks.getValue());
+      int random = randomMax > 0 ? this.predictRandom.nextInt(randomMax + 1) : 0;
+      return Math.max(0, hurtResist - early - random);
+   }
+
+   private int getPredictBlockHoldTicks() {
+      int blockTicks = (int)Math.round(this.predictBlockTicks.getValue());
+      return Math.max(1, blockTicks + this.getPredictPingCompensationTicks());
+   }
+
+   private int getPredictPingCompensationTicks() {
+      double delayMs = this.predictAverageHitDelayMs > 0.0D ? this.predictAverageHitDelayMs : (double)ServerPingUtil.getPing();
+      if (delayMs <= 0.0D) {
+         return 0;
+      }
+      int ticks = (int)Math.ceil(delayMs / 50.0D);
+      int maxComp = (int)Math.round(this.predictMaxPingCompTicks.getValue());
+      return Math.max(0, Math.min(ticks, maxComp));
+   }
+
+   private void handlePredict2Click(EventClick event, int clicks) {
+      if (this.predictBlocking) {
+         event.cancel();
+         event.setBlockAllClicks(true);
+         event.setLeftMouseDown(false);
+         event.setRightMouseDown(false);
+         this.ensurePredictBlockingActive();
+      } else {
+         if (this.hasPendingClicks(clicks)) {
+            this.performAttacks(clicks, event);
+         }
+         event.setRightMouseDown(false);
+      }
+   }
+
+   private void setPredictBlocking(boolean blocking) {
+      if (this.predictBlocking == blocking) {
+         if (blocking) {
+            this.ensurePredictBlockingActive();
+         }
+         return;
+      }
+
+      this.predictBlocking = blocking;
+      if (mc.thePlayer == null || mc.theWorld == null) {
+         return;
+      }
+      if (blocking) {
+         this.ensurePredictBlockingActive();
+      } else {
+         mc.gameSettings.keyBindUseItem.setPressed(false);
+         if (mc.thePlayer.isUsingItem()) {
+            mc.playerController.onStoppedUsingItem(mc.thePlayer);
+         }
+      }
+   }
+
+   private void ensurePredictBlockingActive() {
+      if (mc.thePlayer == null || mc.theWorld == null || mc.thePlayer.isUsingItem()) {
+         return;
+      }
+
+      mc.gameSettings.keyBindUseItem.setPressed(true);
+      if (this.interactAutoBlock.getValue()) {
+         mc.rightClickMouse();
+      } else {
+         mc.playerController.sendUseItem(mc.thePlayer, mc.theWorld, mc.thePlayer.inventory.getCurrentItem());
+      }
+   }
+
+   private void resetPredict2(boolean releaseKey) {
+      this.predictBlockingPhase = false;
+      this.predictPendingBlock = false;
+      this.predictPendingWaitTicks = 0;
+      this.predictRemainingBlockTicks = 0;
+      if (releaseKey) {
+         this.setPredictBlocking(false);
+         this.flushPredictLag();
+      }
+   }
+
+   private void flushPredictLag() {
+      this.predictLagging = false;
+      this.predictLagMillisRemaining = 0L;
    }
 
    private boolean canAutoBlock() {
@@ -2738,6 +2994,9 @@ public class KillAura
 
    public void onOutgoingCombatPacket(EventPacket event) {
       Packet packet = event.getPacket();
+      if (packet instanceof C02PacketUseEntity && ((C02PacketUseEntity)packet).getAction() == C02PacketUseEntity.Action.ATTACK) {
+         this.predictLastAttackNanos = System.nanoTime();
+      }
       if (packet instanceof C0APacketAnimation && this.actionToTrackInterval.getSelectedValue().equals("Swings")
          || packet instanceof C02PacketUseEntity && ((C02PacketUseEntity)packet).getAction() == C02PacketUseEntity.Action.ATTACK && this.actionToTrackInterval.getSelectedValue().equals("Attacks")) {
          this.intervalActionCount++;

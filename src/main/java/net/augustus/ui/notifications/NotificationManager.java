@@ -33,7 +33,7 @@ public class NotificationManager {
             ACTIVE_NOTIFICATIONS.remove(notification);
          }
       }
-      if ("Classic".equals(style) || "LiquidWave".equals(style)) {
+      if (isStackLimitedStyle(style)) {
          int maximum = Math.max(1, (int)Math.round(module.maxStack.getValue()));
          while (ACTIVE_NOTIFICATIONS.size() > maximum) {
             ACTIVE_NOTIFICATIONS.remove(0);
@@ -70,10 +70,14 @@ public class NotificationManager {
       float hold = (float)module.showDuration.getValue() * 1000.0F;
       ACTIVE_NOTIFICATIONS.add(new HudNotification(cleanTitle, cleanDescription, level, null, hold));
       int maximum = Math.max(1, (int)Math.round(module.maxStack.getValue()));
-      if ("Classic".equals(module.style.getSelectedValue()) || "LiquidWave".equals(module.style.getSelectedValue())) {
+      if (isStackLimitedStyle(module.style.getSelectedValue())) {
          while (ACTIVE_NOTIFICATIONS.size() > maximum) {
             ACTIVE_NOTIFICATIONS.remove(0);
          }
       }
+   }
+
+   private static boolean isStackLimitedStyle(String style) {
+      return "Classic".equals(style) || "LiquidWave".equals(style) || "JelloBounce".equals(style);
    }
 }

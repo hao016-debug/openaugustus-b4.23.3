@@ -3,6 +3,8 @@ package net.augustus.modules.render;
 import java.awt.Color;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
+import net.augustus.modules.render.hotbar.JelloBounceHotbarRenderer;
+import net.augustus.render.JelloBounceFont;
 import net.augustus.utils.render.ShaderRenderPass;
 import net.augustus.events.EventPacket;
 import net.augustus.events.listeners.RenderListener;
@@ -18,6 +20,8 @@ import net.augustus.utils.player.SilentSlotManager;
 import net.augustus.events.listeners.PacketListener;
 import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.BooleanValue;
+import net.augustus.settings.ActionSetting;
+import net.augustus.settings.ColorSetting;
 import net.augustus.settings.StringValue;
 import net.augustus.settings.DoubleValue;
 import net.minecraft.client.gui.ScaledResolution;
@@ -35,6 +39,18 @@ import org.lwjgl.opengl.GL11;
 
 public class Hotbar extends Module implements RenderListener, PacketListener, TickListener {
    public final DoubleValue hotbarScale;
+   public final DoubleValue sliderSpeed;
+   public final StringValue font;
+   public final BooleanValue fontShadow;
+   public final ColorSetting sliderColor;
+   public final ActionSetting openCustomFontFolder;
+   public final BooleanValue experienceBar;
+   public final ColorSetting armorColor;
+   public final ColorSetting airColor;
+   public final ColorSetting absorptionColor;
+   public final ColorSetting healthColor;
+   public final ColorSetting hungerColor;
+   public final ColorSetting experienceColor;
    public final BooleanValue armor;
    public final BooleanValue armorDurability;
    public final BooleanValue armorShadow;
@@ -45,6 +61,7 @@ public class Hotbar extends Module implements RenderListener, PacketListener, Ti
    public final BooleanValue itemRectangle;
    public final BooleanValue debugInformation;
    public final BooleanValue otherPingCalculation;
+   private final JelloBounceHotbarRenderer jelloBounceRenderer;
    private final java.util.ArrayList clicksPerTickHistory;
    private final java.util.ArrayList speedHistory;
    private int clicksThisTick;
@@ -56,28 +73,46 @@ public class Hotbar extends Module implements RenderListener, PacketListener, Ti
    public Hotbar() {
        super("Hotbar", "Schnellzugriffsleiste", new Color(235, 64, 52), Categorys.RENDER);
       this.hotbarScale = new DoubleValue(this, "HotbarScale", 2.0, 1.0, 4.0, 2);
-      this.armor = new BooleanValue(this, "Armor", true);
+      this.sliderSpeed = (DoubleValue)new DoubleValue(this, "SliderSpeed", 1.0, 1.0, 10.0, 1).withVisibility(() -> this.isJelloBounceMode());
+      this.font = (StringValue)new StringValue(this, "Font", JelloBounceFont.MINECRAFT, JelloBounceFont.builtInOptions()).withVisibility(() -> this.isJelloBounceMode());
+      this.fontShadow = (BooleanValue)new BooleanValue(this, "FontShadow", true).withVisibility(() -> this.isJelloBounceMode());
+      this.sliderColor = (ColorSetting)new ColorSetting(this, "SliderColor", new Color(222, 222, 222, 185)).withVisibility(() -> this.isJelloBounceMode());
+      this.openCustomFontFolder = (ActionSetting)new ActionSetting(this, "OpenCustomFontFolder", JelloBounceFont::openFolder).withVisibility(() -> this.isJelloBounceMode());
+      this.experienceBar = (BooleanValue)new BooleanValue(this, "ExperienceBar", true).withVisibility(() -> this.isJelloBounceMode());
+      this.armorColor = (ColorSetting)new ColorSetting(this, "ArmorColor", new Color(85, 85, 85)).withVisibility(() -> this.isJelloBounceMode());
+      this.airColor = (ColorSetting)new ColorSetting(this, "AirColor", new Color(85, 85, 85)).withVisibility(() -> this.isJelloBounceMode());
+      this.absorptionColor = (ColorSetting)new ColorSetting(this, "AbsorptionColor", new Color(85, 85, 85)).withVisibility(() -> this.isJelloBounceMode());
+      this.healthColor = (ColorSetting)new ColorSetting(this, "HealthColor", new Color(68, 68, 68)).withVisibility(() -> this.isJelloBounceMode());
+      this.hungerColor = (ColorSetting)new ColorSetting(this, "HungerColor", new Color(68, 68, 68)).withVisibility(() -> this.isJelloBounceMode());
+      this.experienceColor = (ColorSetting)new ColorSetting(this, "ExperienceColor", new Color(51, 51, 51)).withVisibility(() -> this.isExperienceColorVisible());
+      this.armor = (BooleanValue)new BooleanValue(this, "Armor", true).withVisibility(() -> !this.isJelloBounceMode());
       this.armorDurability = (BooleanValue)new BooleanValue(this, "ArmorDurability", true).withVisibility(() -> this.isArmorDurabilityVisible());
-      this.armorShadow = new BooleanValue(this, "ArmorShadow", true);
-      this.mode = new StringValue(this, "Mode", "FullBar", new String[]{"Vanilla", "MinimalBar", "FullBar"});
+      this.armorShadow = (BooleanValue)new BooleanValue(this, "ArmorShadow", true).withVisibility(() -> !this.isJelloBounceMode());
+      this.mode = new StringValue(this, "Mode", "FullBar", new String[]{"Vanilla", "MinimalBar", "FullBar", "JelloBounce"});
       this.blurShadowSettings = (BlurShadowSettings)new BlurShadowSettings(this).withCustomShadowColor(Color.black).withVisibility(() -> this.isCustomHotbarActive());
-      this.silentSlot = (BooleanValue)new BooleanValue(this, "SilentSlot", false).withVisibility(() -> this.isCustomHotbarActive());
-      this.inventoryItems = (BooleanValue)new BooleanValue(this, "InventoryItems", false).withVisibility(() -> this.isCustomHotbarActive());
+      this.silentSlot = (BooleanValue)new BooleanValue(this, "SilentSlot", false).withVisibility(() -> this.isCustomHotbarActive() && !this.isJelloBounceMode());
+      this.inventoryItems = (BooleanValue)new BooleanValue(this, "InventoryItems", false).withVisibility(() -> this.isCustomHotbarActive() && !this.isJelloBounceMode());
       this.itemRectangle = (BooleanValue)new BooleanValue(this, "ItemRectangle", true).withVisibility(() -> this.isFullBarMode());
       this.debugInformation = (BooleanValue)new BooleanValue(this, "DebugInformation", true).withVisibility(() -> this.isFullBarMode());
       this.otherPingCalculation = (BooleanValue)new BooleanValue(this, "OtherPingCalculation", true).withVisibility(() -> this.isOtherPingCalculationVisible());
       this.clicksPerTickHistory = new java.util.ArrayList();
       this.speedHistory = new java.util.ArrayList();
+      this.jelloBounceRenderer = new JelloBounceHotbarRenderer();
       this.clicksThisTick = 0;
       this.cps = 0;
+      JelloBounceFont.refreshOptions(this.font);
    }
 
    @Override
    public void onEnable() {
+      this.jelloBounceRenderer.reset();
+      FontManager.reloadCustomFonts();
+      JelloBounceFont.refreshOptions(this.font);
    }
 
    @Override
    public void onDisable() {
+      this.jelloBounceRenderer.reset();
    }
 
    @Override
@@ -128,6 +163,11 @@ public class Hotbar extends Module implements RenderListener, PacketListener, Ti
 
    @Override
    public void onRender(float f, ScaledResolution sr) {
+      if (this.isJelloBounceMode()) {
+         this.jelloBounceRenderer.render(this, f, sr);
+         return;
+      }
+
       if (this.isCustomHotbarActive()) {
          GlStateManager.scale(1.0F / (float)sr.getScaleFactor(), 1.0F / (float)sr.getScaleFactor(), 1.0F);
          double value = this.hotbarScale.getValue(true);
@@ -228,6 +268,18 @@ public class Hotbar extends Module implements RenderListener, PacketListener, Ti
       return !this.mode.getSelectedValue().equals("Vanilla");
    }
 
+   public boolean isJelloBounceMode() {
+      return this.mode.getSelectedValue().equals("JelloBounce");
+   }
+
+   public boolean shouldReplaceVanillaHud() {
+      return this.isToggled() && this.isJelloBounceMode() && mc.thePlayer != null && mc.playerController != null && !mc.playerController.isSpectator();
+   }
+
+   public void onOverlayMessage(String message, boolean playing) {
+      this.jelloBounceRenderer.onOverlayMessage(message, playing);
+   }
+
    private boolean isFullBarMode() {
       return this.mode.getSelectedValue().equals("FullBar");
    }
@@ -246,7 +298,7 @@ public class Hotbar extends Module implements RenderListener, PacketListener, Ti
    }
 
    public int getInventoryHudYOffset() {
-      return this.isCustomHotbarActive() && this.inventoryItems.getValue() ? -62 : 0;
+      return this.isCustomHotbarActive() && !this.isJelloBounceMode() && this.inventoryItems.getValue() ? -62 : 0;
    }
 
    private void updateBlocksPerSecond(float f) {
@@ -301,7 +353,11 @@ public class Hotbar extends Module implements RenderListener, PacketListener, Ti
    }
 
    private boolean isArmorDurabilityVisible() {
-      return this.armor.isVisible() && this.armor.getValue();
+      return !this.isJelloBounceMode() && this.armor.isVisible() && this.armor.getValue();
+   }
+
+   private boolean isExperienceColorVisible() {
+      return this.isJelloBounceMode() && this.experienceBar.getValue();
    }
 
 }

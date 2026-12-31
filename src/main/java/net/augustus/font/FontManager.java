@@ -43,6 +43,7 @@ public class FontManager {
    public static DynamicFontUtil goldBillArrayList;
    public static DynamicFontUtil jelloArrayList;
    public static HashMap customDynamicFonts;
+   public static HashMap<String, File> customFontFiles;
    public static CustomFontUtil consolas32;
    public static final String CLIENT_DATA_DIR;
    public static DynamicFontUtil comfortaaArrayList;
@@ -126,6 +127,7 @@ public class FontManager {
                try {
                   Font font = loadRawFontFile(file3);
                   String fontName = font.getFontName();
+                  customFontFiles.put(fontName, file3);
                   customDynamicFonts.computeIfAbsent(fontName, (obj) -> {
                      return createCustomDynamicFont(file3, (String)obj);
                   });
@@ -180,6 +182,7 @@ public class FontManager {
 
    static {
       customDynamicFonts = new HashMap();
+      customFontFiles = new HashMap();
       customFormattedFonts = new HashMap();
       loadedFontFiles = new HashSet();
       CLIENT_DATA_DIR = ClientFileUtil.WORKING_DIR + Augustus.getInstance().getName().toLowerCase(Locale.ROOT);

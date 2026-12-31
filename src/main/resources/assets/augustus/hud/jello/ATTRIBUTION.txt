@@ -1,0 +1,11 @@
+JelloBounce Hotbar visual resources
+
+Source: https://github.com/CCBlueX/LiquidBounce-Theme-JelloBounce
+Commit: ceb352b5ec7de93d3a790f8575b43d05c475af9e
+Theme: JelloBounce by Izuna, based on the original LiquidBounce theme by larryngton and CCBlueX
+
+The SVG files are copied from public/img/hud/hotbar, public/img/hud/targethud and
+public/img/hud/notification and rasterized to PNG for the OpenAugustus Geist
+JelloBounce renderers.
+The SF Pro Display regular/medium font files are copied from public/fonts for
+the JelloBounce text style.

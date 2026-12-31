@@ -107,6 +107,12 @@ public class CustomFontUtil implements GuiScaleListener, MC {
       return this.fontName;
    }
 
+   public void ensureGlyphs(String text) {
+      if (this.unicodeFontRenderer != null) {
+         this.unicodeFontRenderer.ensureGlyphs(text);
+      }
+   }
+
    public void drawString(String str, double d, double d2, int n, boolean flag) {
       if (flag) {
          float f = (float)d;
