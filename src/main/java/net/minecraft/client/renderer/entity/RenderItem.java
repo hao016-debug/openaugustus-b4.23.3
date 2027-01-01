@@ -80,6 +80,7 @@ public class RenderItem implements IResourceManagerReloadListener {
    public ModelManager modelManager = null;
    private boolean renderModelHasEmissive = false;
    private boolean renderModelEmissive = false;
+   private EntityLivingBase itemShadowEntity;
    private final ItemModelListCache modelListCache = new ItemModelListCache();
 
    public void renderItemModelTransform(ItemStack stack, IBakedModel bakedModel, ItemCameraTransforms.TransformType transformType) {
@@ -263,8 +264,14 @@ public class RenderItem implements IResourceManagerReloadListener {
             }
          }
 
-         this.renderItemModelTransform(stack, itemModel, transformType);
-         this.modelLocation = null;
+         EntityLivingBase previousItemShadowEntity = this.itemShadowEntity;
+         this.itemShadowEntity = entity;
+         try {
+            this.renderItemModelTransform(stack, itemModel, transformType);
+         } finally {
+            this.itemShadowEntity = previousItemShadowEntity;
+            this.modelLocation = null;
+         }
       }
    }
 
@@ -495,8 +502,11 @@ public class RenderItem implements IResourceManagerReloadListener {
             if (!BlurShadowManager.isInRenderPass() && !BlurShadowManager.isShadowEnabled() && !BlurShadowManager.isBlurEnabled()) {
                boolean flag4 = ClientManagers.moduleManager.blur.isToggled()
                   && (BlurItemOption.ITEMS_ON_GROUND.isSelected() && flag || BlurItemOption.ITEMS_IN_HOTBAR.isSelected() && flag2 || BlurItemOption.ITEMS_IN_HAND.isSelected() && flag3);
+               boolean heldItemMatchesFilter = flag3 && ClientManagers.moduleManager.shadow.matchesItemShadowEntity(this.itemShadowEntity);
                boolean flag5 = ClientManagers.moduleManager.shadow.isToggled()
-                  && (ShadowItemOption.ITEMS_ON_GROUND.isSelected() && flag || ShadowItemOption.ITEMS_IN_HOTBAR.isSelected() && flag2 || ShadowItemOption.ITEMS_IN_HAND.isSelected() && flag3);
+                  && (ShadowItemOption.ITEMS_ON_GROUND.isSelected() && flag
+                     || ShadowItemOption.ITEMS_IN_HOTBAR.isSelected() && flag2
+                     || ShadowItemOption.ITEMS_IN_HAND.isSelected() && heldItemMatchesFilter);
                BlurShadowManager.enableOneShotPass(flag4, flag5);
                BlurShadowManager.disableNormalPass();
                IBakedModel bakedModel2 = bakedModel;

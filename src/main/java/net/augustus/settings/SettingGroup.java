@@ -27,6 +27,7 @@ public class SettingGroup extends Setting {
    private static final Color HEADER_COLOR = new Color(217, 156, 46);
    private int visibleChildCount;
    private final ArrayList children;
+   private Module branchModule;
 
    @Override
    public void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
@@ -245,6 +246,41 @@ public class SettingGroup extends Setting {
          this.getParentModule().getSettings().removeIf(obj -> this.matchesGroupName((Setting)obj));
          this.getParentModule().getSettings().add(this);
       }
+   }
+
+   /** Creates an expandable branch backed by an existing module's settings. */
+   public SettingGroup(Module module, String str, Module branchModule) {
+       this(module, branchModule.getName() + "Branch");
+      this.branchModule = branchModule;
+      this.withDisplayName(str);
+      this.markVisualOnly();
+      this.children.add(new ModuleBranchToggleSetting(this, branchModule));
+      for (Object value : branchModule.getSettings()) {
+         if (value instanceof Setting) {
+            this.children.add((Setting)value);
+         }
+      }
+   }
+
+   public SettingGroup(Module module, String str, Module branchModule, SettingGroup parentGroup) {
+       this(module, branchModule.getName() + "Branch", false, parentGroup);
+      this.branchModule = branchModule;
+      this.withDisplayName(str);
+      this.markVisualOnly();
+      this.children.add(new ModuleBranchToggleSetting(this, branchModule));
+      for (Object value : branchModule.getSettings()) {
+         if (value instanceof Setting) {
+            this.children.add((Setting)value);
+         }
+      }
+   }
+
+   public boolean isModuleBranch() {
+      return this.branchModule != null;
+   }
+
+   public Module getBranchModule() {
+      return this.branchModule;
    }
 
    public void setExpanded(boolean flag) {

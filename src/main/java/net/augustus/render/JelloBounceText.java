@@ -57,7 +57,7 @@ public final class JelloBounceText implements MC {
          font.setFontSize(rawSize);
          result = font.getStringWidth(stripFormattingCodes(text));
       } else {
-         result = mc.fontRendererObj.getStringWidth(text) * fontSize / (float)Math.max(1, mc.fontRendererObj.FONT_HEIGHT);
+         result = mc.fontRendererObj.getStringWidth(text) * minecraftScale(fontSize);
       }
       cachePut(WIDTH_CACHE, key, result);
       return result;
@@ -77,7 +77,7 @@ public final class JelloBounceText implements MC {
          font.setFontSize(rawSize);
          result = font.getStringHeight("Ag");
       } else {
-         result = Math.max(1.0F, Math.round(fontSize));
+         result = mc.fontRendererObj.FONT_HEIGHT * minecraftScale(fontSize);
       }
       cachePut(HEIGHT_CACHE, key, result);
       return result;
@@ -104,10 +104,10 @@ public final class JelloBounceText implements MC {
          }
          font.drawString(plain, drawX, drawY, resolvedColor);
       } else {
-         float factor = Math.max(1.0F, Math.round(fontSize)) / (float)Math.max(1, mc.fontRendererObj.FONT_HEIGHT);
+         int scale = minecraftScale(fontSize);
          GlStateManager.pushMatrix();
          GlStateManager.translate(drawX, drawY, 0.0F);
-         GlStateManager.scale(factor, factor, 1.0F);
+         GlStateManager.scale(scale, scale, 1.0F);
          mc.fontRendererObj.drawString(text, 0, 0, color, shadow);
          GlStateManager.popMatrix();
       }
@@ -120,6 +120,11 @@ public final class JelloBounceText implements MC {
       // blurry Hotbar text).
       int visualSize = Math.max(8, Math.round(fontSize));
       return visualSize * 2;
+   }
+
+   private static int minecraftScale(float fontSize) {
+      int fontHeight = Math.max(1, mc.fontRendererObj.FONT_HEIGHT);
+      return Math.max(1, Math.round(fontSize / (float)fontHeight));
    }
 
    private static void cachePut(Map<String, Float> cache, String key, float value) {

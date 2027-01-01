@@ -158,6 +158,7 @@ import net.augustus.modules.render.AntiInvisibles;
 import net.augustus.modules.render.AntiStrike;
 import net.augustus.modules.render.ArmorStatus;
 import net.augustus.modules.render.ArrayList;
+import net.augustus.modules.render.Animations;
 import net.augustus.modules.render.ArrowHitboxes;
 import net.augustus.modules.render.AspectRatio;
 import net.augustus.modules.render.AttackEffects;
@@ -206,8 +207,10 @@ import net.augustus.modules.render.GoldSpawnTimer;
 import net.augustus.modules.render.HUD;
 import net.augustus.modules.render.HealthDisplay;
 import net.augustus.modules.render.Hotbar;
+import net.augustus.modules.render.ImageHUD;
 import net.augustus.modules.render.InvisMode;
 import net.augustus.modules.render.ItemESP;
+import net.augustus.modules.render.Item;
 import net.augustus.modules.render.ItemPhysics;
 import net.augustus.modules.render.KeyStrokes;
 import net.augustus.modules.render.KillEffects;
@@ -257,12 +260,17 @@ import net.augustus.modules.world.Scaffold;
 import net.augustus.modules.world.SmartRaytrace;
 import net.augustus.ClientManagers;
 import net.augustus.settings.Setting;
+import net.augustus.settings.SettingGroup;
 import net.augustus.modules.movement.AutoWalk;
 import net.augustus.modules.combat.AntiFireBall;
 import net.augustus.modules.world.Fucker;
 import net.augustus.modules.legit.AimBot;
 
 public class ModuleManager {
+   public final Animations animations;
+   public final HUD hud;
+   public final ImageHUD imageHud;
+   public final Item item;
    public final Blur blur;
    public final Shadow shadow;
    public final MotionBlur motionBlur;
@@ -319,7 +327,6 @@ public class ModuleManager {
    public final FullBright fullBright;
    public final Protector protector;
    public final NameTags nameTags;
-   public final HUD hud;
    public final Tracers tracers;
    public final ItemESP itemESP;
    public final Scoreboard scoreboard;
@@ -525,6 +532,8 @@ public class ModuleManager {
    public final SkinDerp skinDerp;
 
    public ModuleManager() {
+      this.animations = new Animations();
+      this.hud = new HUD();
       this.blur = new Blur();
       this.shadow = new Shadow();
       this.motionBlur = new MotionBlur();
@@ -581,7 +590,7 @@ public class ModuleManager {
       this.fullBright = new FullBright();
       this.protector = new Protector();
       this.nameTags = new NameTags();
-      this.hud = new HUD();
+      this.imageHud = new ImageHUD();
       this.tracers = new Tracers();
       this.itemESP = new ItemESP();
       this.scoreboard = new Scoreboard();
@@ -785,6 +794,8 @@ public class ModuleManager {
       this.deathCommand = new DeathCommand();
       this.hotkeys = new Hotkeys();
       this.skinDerp = new SkinDerp();
+      this.item = new Item(this.m2DItems, this.itemPhysics, this.itemESP);
+      this.registerModuleBranches();
       Iterator it = this.getModules().iterator();
 
       while (it.hasNext()) {
@@ -803,6 +814,44 @@ public class ModuleManager {
       }
 
       this.setSortedModules(new CopyOnWriteArrayList(this.getModules()));
+   }
+
+   private void registerModuleBranches() {
+      this.addModuleBranch(this.animations, "Legacy Animations", this.legacyAnimations);
+      this.addModuleBranch(this.animations, "Block Animations", this.blockAnimation);
+      this.addModuleBranch(this.animations, "Custom Item Pos", this.customItemPos);
+      this.addModuleBranch(this.animations, "Swing Animation", this.swingAnimation);
+
+      this.addModuleBranch(this.hud, "Image HUD", this.imageHud);
+      this.addModuleBranch(this.hud, "Item", this.item);
+      this.addModuleBranch(this.hud, "Mini Map", this.miniMap);
+      this.addModuleBranch(this.hud, "Scoreboard", this.scoreboard);
+      this.addModuleBranch(this.hud, "Shadow", this.shadow);
+      this.addModuleBranch(this.hud, "Blur", this.blur);
+      this.addModuleBranch(this.hud, "ArrayList", this.arrayList);
+      this.addModuleBranch(this.hud, "Break Indicator", this.breakIndicator);
+      this.addModuleBranch(this.hud, "Crosshair", this.crosshair);
+      this.addModuleBranch(this.hud, "Hotbar", this.hotbar);
+      this.addModuleBranch(this.hud, "Tab List", this.tabList);
+      this.addModuleBranch(this.hud, "Trajectories", this.trajectories);
+      this.addModuleBranch(this.hud, "Potion HUD", this.potionHUD);
+      this.addModuleBranch(this.hud, "Pointer ESP", this.pointerESP);
+      this.addModuleBranch(this.hud, "Notifications", this.notifications);
+      this.addModuleBranch(this.hud, "Health Display", this.healthDisplay);
+      this.addModuleBranch(this.hud, "Chat", this.chat);
+      this.addModuleBranch(this.hud, "Keystrokes", this.keyStrokes);
+      this.addModuleBranch(this.hud, "Custom Name", this.customName);
+      this.addModuleBranch(this.hud, "Name Tags", this.nameTags);
+      this.addModuleBranch(this.hud, "Debug Information", this.debugInformation);
+      this.addModuleBranch(this.hud, "Armor Status", this.armorStatus);
+   }
+
+   private void addModuleBranch(Module parent, String displayName, Module branch) {
+      if (parent == null || branch == null) {
+         return;
+      }
+      branch.setHiddenInGui(true);
+      new SettingGroup(parent, displayName, branch);
    }
 
    public void initModules() {

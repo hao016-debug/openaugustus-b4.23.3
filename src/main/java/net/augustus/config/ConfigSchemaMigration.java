@@ -27,6 +27,7 @@ public final class ConfigSchemaMigration {
       }
 
       boolean changed = false;
+      changed |= migrateLegacyHudModule(modules);
       for (Map.Entry<String, Map<String, String>> moduleEntry : SETTING_RENAMES.entrySet()) {
          JsonElement moduleElement = modules.get(moduleEntry.getKey());
          if (moduleElement == null || !moduleElement.isJsonObject()) {
@@ -50,6 +51,42 @@ public final class ConfigSchemaMigration {
       changed |= migrateLegacyOldNotification(modules);
 
       return changed;
+   }
+
+   /** Moves the old image/watermark HUD node to ImageHUD while freeing HUD for the container. */
+   private static boolean migrateLegacyHudModule(JsonObject modules) {
+      JsonElement legacyElement = modules.get("HUD");
+      if (legacyElement == null || !legacyElement.isJsonObject()) {
+         return false;
+      }
+
+      JsonObject legacy = legacyElement.getAsJsonObject();
+      if (!looksLikeImageHud(legacy)) {
+         return false;
+      }
+
+      JsonElement existingElement = modules.get("ImageHUD");
+      JsonObject target;
+      if (existingElement != null && existingElement.isJsonObject()) {
+         target = existingElement.getAsJsonObject();
+         for (Map.Entry<String, JsonElement> entry : legacy.entrySet()) {
+            if (!target.has(entry.getKey())) {
+               target.add(entry.getKey(), entry.getValue().deepCopy());
+            }
+         }
+      } else {
+         modules.add("ImageHUD", legacy.deepCopy());
+      }
+      modules.remove("HUD");
+      return true;
+   }
+
+   private static boolean looksLikeImageHud(JsonObject module) {
+      return module.has("Mode")
+         || module.has("CustomImage")
+         || module.has("NewFontSize")
+         || module.has("RoundedBackGround")
+         || module.has("BackGround");
    }
 
    /**

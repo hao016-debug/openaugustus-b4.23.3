@@ -148,7 +148,10 @@ public final class ModuleSchemaService {
             }
          }
          if (setting instanceof SettingGroup) {
-            collect(module, ((SettingGroup)setting).getChildren(), id, settings, items, coverage);
+            SettingGroup group = (SettingGroup)setting;
+            if (!group.isModuleBranch()) {
+               collect(module, group.getChildren(), id, settings, items, coverage);
+            }
          }
       }
    }

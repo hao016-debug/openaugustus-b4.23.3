@@ -46,6 +46,7 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
    public final BooleanValue shadowEntities;
    private final TargetSelectionSettings entities;
    private final MultiOptionSetting itemsToShadow;
+   private final TargetSelectionSettings itemShadowEntities;
    private final Framebuffer horizontalPassFramebuffer;
    private final Framebuffer verticalPassFramebuffer;
    public final Framebuffer shadowMaskFramebuffer;
@@ -69,6 +70,9 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
       BooleanValue booleanValue2 = customColor2;
       this.entities = targetSelectionSettings2.withVisibility(() -> booleanValue2.getValue());
       this.itemsToShadow = new MultiOptionSetting(this, "ItemsToShadow", ShadowItemOption.values());
+      this.itemShadowEntities = new TargetSelectionSettings(this, "ItemShadow", TargetFilterPresets.createRenderFilterWithSelf())
+         .withTargetsDisplayName("Item Entities")
+         .withVisibility(() -> ShadowItemOption.ITEMS_IN_HAND.isSelected());
       this.horizontalPassFramebuffer = new ResizableFramebuffer(mc.displayWidth, mc.displayHeight, false);
       this.verticalPassFramebuffer = new ResizableFramebuffer(mc.displayWidth, mc.displayHeight, false);
       this.shadowMaskFramebuffer = new ResizableFramebuffer(mc.displayWidth, mc.displayHeight, true);
@@ -78,6 +82,10 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
       mc.getFramebuffer().bindFramebuffer(false);
       this.shadowShader = new ResourceShaderProgram("vertex.vert", this.getFragmentShaderPath());
       this.shadowShaderFragment = this.getFragmentShaderPath();
+   }
+
+   public boolean matchesItemShadowEntity(EntityLivingBase entity) {
+      return entity == null || this.itemShadowEntities.getTargetFilter().matches(entity);
    }
 
    private String getFragmentShaderPath() {
