@@ -13,6 +13,7 @@ import net.augustus.settings.BlurShadowSettings;
 import net.augustus.ClientManagers;
 import net.augustus.render.RenderUtil;
 import net.augustus.utils.render.BlurShadowManager;
+import net.augustus.utils.render.ColorUtil;
 import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
@@ -252,30 +253,37 @@ public class TabList extends Module implements RenderListener {
       );
    }
 
-   private void renderBlurMask(int n, int n2, int n3, int n4, int n5, int n6, int n7, List list, List list2) {
+   private void renderBlurMask(
+      int n, int n2, int n3, int n4, int n5, int n6, int n7, List list, List list2, ShaderRenderPass shaderRenderPass
+   ) {
       if (list2 != null) {
          int n8 = n3;
          RenderUtil.drawRect3(
-            n / 2 - n2 / 2 - 1, n8 - 1, n / 2 + n2 / 2 + 1, n8 + list2.size() * mc.fontRendererObj.FONT_HEIGHT, Integer.MIN_VALUE
+            n / 2 - n2 / 2 - 1, n8 - 1, n / 2 + n2 / 2 + 1, n8 + list2.size() * mc.fontRendererObj.FONT_HEIGHT,
+            ColorUtil.resolvePassColor(shaderRenderPass, Integer.MIN_VALUE)
          );
          n3 = n8 + mc.fontRendererObj.FONT_HEIGHT * list2.size();
          n3++;
       }
 
-      RenderUtil.drawRect3(n / 2 - n2 / 2 - 1, n3 - 1, n / 2 + n2 / 2 + 1, n3 + n4 * 9, Integer.MIN_VALUE);
+      RenderUtil.drawRect3(
+         n / 2 - n2 / 2 - 1, n3 - 1, n / 2 + n2 / 2 + 1, n3 + n4 * 9,
+         ColorUtil.resolvePassColor(shaderRenderPass, Integer.MIN_VALUE)
+      );
 
       for (int i = 0; i < n7; i++) {
          int n9 = i / n4;
          int n10 = i % n4;
          int n11 = n5 + n9 * n6 + n9 * 5;
          int n12 = n3 + n10 * 9;
-         RenderUtil.drawRect3(n11, n12, n11 + n6, n12 + 8, 553648127);
+         RenderUtil.drawRect3(n11, n12, n11 + n6, n12 + 8, ColorUtil.resolvePassColor(shaderRenderPass, 553648127));
       }
 
       if (list != null) {
          n3 = n3 + n4 * 9 + 1;
          RenderUtil.drawRect3(
-            n / 2 - n2 / 2 - 1, n3 - 1, n / 2 + n2 / 2 + 1, n3 + list.size() * mc.fontRendererObj.FONT_HEIGHT, Integer.MIN_VALUE
+            n / 2 - n2 / 2 - 1, n3 - 1, n / 2 + n2 / 2 + 1, n3 + list.size() * mc.fontRendererObj.FONT_HEIGHT,
+            ColorUtil.resolvePassColor(shaderRenderPass, Integer.MIN_VALUE)
          );
       }
    }
@@ -310,7 +318,7 @@ public class TabList extends Module implements RenderListener {
       if (shaderRenderPass == ShaderRenderPass.SHADOW) {
          this.renderShadowMask(n, n2, n3, n4, list, list2);
       } else {
-         this.renderBlurMask(n, n2, n3, n4, n5, n6, n7, list, list3);
+         this.renderBlurMask(n, n2, n3, n4, n5, n6, n7, list, list3, shaderRenderPass);
       }
    }
 

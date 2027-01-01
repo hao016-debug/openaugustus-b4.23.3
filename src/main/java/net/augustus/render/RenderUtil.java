@@ -535,6 +535,56 @@ public class RenderUtil implements MC {
       }
    }
 
+   public static float beginArcBatch(float strokeWidth) {
+      float previousLineWidth = GL11.glGetFloat(GL11.GL_LINE_WIDTH);
+      GlStateManager.disableTexture2D();
+      GlStateManager.enableBlend();
+      GlStateManager.tryBlendFuncSeparate(770, 771, 1, 771);
+      GL11.glEnable(GL11.GL_LINE_SMOOTH);
+      GL11.glHint(GL11.GL_LINE_SMOOTH_HINT, GL11.GL_NICEST);
+      GL11.glLineWidth(strokeWidth);
+      return previousLineWidth;
+   }
+
+   public static void endArcBatch(float previousLineWidth) {
+      GL11.glLineWidth(previousLineWidth);
+      GL11.glDisable(GL11.GL_LINE_SMOOTH);
+      GlStateManager.enableTexture2D();
+      GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+   }
+
+   public static void appendArcLineSegments(
+      float centerX, float centerY, float radius, float startAngle, float endAngle, int segments
+   ) {
+      if (segments <= 0 || endAngle - startAngle <= 0.01F) {
+         return;
+      }
+      for (int i = 0; i < segments; i++) {
+         float angle0 = (float)Math.toRadians((double)(startAngle + (endAngle - startAngle) * (float)i / (float)segments));
+         float angle1 = (float)Math.toRadians((double)(startAngle + (endAngle - startAngle) * (float)(i + 1) / (float)segments));
+         GL11.glVertex2f(centerX + (float)Math.cos((double)angle0) * radius, centerY + (float)Math.sin((double)angle0) * radius);
+         GL11.glVertex2f(centerX + (float)Math.cos((double)angle1) * radius, centerY + (float)Math.sin((double)angle1) * radius);
+      }
+   }
+
+   public static void drawArc(
+      float centerX, float centerY, float radius, float startAngle, float endAngle, float strokeWidth, int color
+   ) {
+      if (endAngle - startAngle <= 0.1F) {
+         return;
+      }
+      int segments = Math.max(8, (int)Math.ceil((double)(Math.abs(endAngle - startAngle) / 6.0F)));
+      float previousLineWidth = beginArcBatch(strokeWidth);
+      setGlColor(color);
+      GL11.glBegin(GL11.GL_LINE_STRIP);
+      for (int i = 0; i <= segments; i++) {
+         double angle = Math.toRadians((double)(startAngle + (endAngle - startAngle) * (float)i / (float)segments));
+         GL11.glVertex2f(centerX + (float)Math.cos(angle) * radius, centerY + (float)Math.sin(angle) * radius);
+      }
+      GL11.glEnd();
+      endArcBatch(previousLineWidth);
+   }
+
    public static void drawRectOutline2(double d, double d2, double d3, double d4, float f, int n) {
       drawRectOutline(d, d2, d3, d4, f, ColorUtil.getRedFloat(n), ColorUtil.getGreenFloat(n), ColorUtil.getBlueFloat(n), ColorUtil.getAlphaFloat(n));
    }

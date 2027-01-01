@@ -92,7 +92,7 @@ public class BlurShaderRenderer {
          }
 
          BlurMode blurMode = BlurMode.fromName(ClientManagers.moduleManager.blur.modesNew.getSelectedValue());
-         boolean scissor = blurMode != BlurMode.KAWASE && region != null && region.canScissor();
+         boolean scissor = blurMode != BlurMode.KAWASE && blurMode != BlurMode.GLIDE && region != null && region.canScissor();
          if (scissor) {
             int radius = blurMode == BlurMode.GAUSSIAN
                ? (int)Math.ceil((double)n * 3.0)

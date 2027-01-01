@@ -107,21 +107,29 @@ public final class JelloBounceScoreboardRenderer implements MC {
       BlurShadowManager.enableOneShotPass(settings.isBlurActive(), settings.isShadowActive());
       BlurShadowManager.submitRenderTask(false, pass -> this.renderBackground(pass, settings, cardX, cardY, width, height));
 
-      float headerX = x + (cardWidth - headerWidth) / 2.0F;
-      float headerY = y + HEADER_PADDING_Y + (headerTextHeight - JelloBounceText.height(header, fontName, FONT_SIZE)) / 2.0F;
       boolean shadow = module.jelloFontShadow.getValue();
+      float physicalScale = (float)(scaleValue * 0.5D);
+      float physicalFontSize = FONT_SIZE * physicalScale;
+      GlStateManager.pushMatrix();
+      GlStateManager.scale(1.0F / physicalScale, 1.0F / physicalScale, 1.0F);
       JelloBounceText.beginBatch();
-      JelloBounceText.draw(header, headerX, headerY, fontName, FONT_SIZE, 0xFFFFFFFF, shadow);
+      float physicalHeaderWidth = JelloBounceText.width(header, fontName, physicalFontSize);
+      float headerX = x * physicalScale + (cardWidth * physicalScale - physicalHeaderWidth) / 2.0F;
+      float headerY = (y + HEADER_PADDING_Y) * physicalScale;
+      JelloBounceText.draw(header, headerX, headerY, fontName, physicalFontSize, 0xFFFFFFFF, shadow);
 
       float entriesTop = y + headerHeight + ENTRIES_PADDING;
       for (int i = 0; i < entries.size(); i++) {
          String name = names.get(i);
-         float nameHeight = JelloBounceText.height(name, fontName, FONT_SIZE);
-         float rowY = entriesTop + i * lineHeight + (lineHeight - nameHeight) / 2.0F;
-         JelloBounceText.draw(name, x + ENTRIES_PADDING, rowY, fontName, FONT_SIZE, 0xFFFFFFFF, shadow);
+         float nameHeight = JelloBounceText.height(name, fontName, physicalFontSize);
+         float rowTop = (entriesTop + i * lineHeight) * physicalScale;
+         float rowHeight = lineHeight * physicalScale;
+         float rowY = rowTop + (rowHeight - nameHeight) / 2.0F;
+         JelloBounceText.draw(name, (x + ENTRIES_PADDING) * physicalScale, rowY, fontName, physicalFontSize, 0xFFFFFFFF, shadow);
       }
 
       JelloBounceText.endBatch();
+      GlStateManager.popMatrix();
       GlStateManager.popMatrix();
       RenderUtil.resetGlColorState();
    }

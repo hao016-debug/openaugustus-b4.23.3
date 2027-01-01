@@ -97,24 +97,10 @@ public class ModernTargetHudMode extends AbstractTargetHudMode {
       int n = 66 - hurtTime;
       int n2 = -113 + hurtTime / 2;
       int n3 = -33 + hurtTime / 2;
-      StencilUtil.initStencilToWrite();
-      StencilUtil.beginStencilWrite();
-      RenderUtil.drawRoundedRectGl(
-         (float)n2,
-         (float)n3,
-         (float)(n2 + n),
-         (float)(n3 + n),
-         15.0F,
-         1,
-         true,
-         true,
-         true,
-         true,
-         Color.white.getRGB()
+      this.drawRoundedPlayerHead(
+         clientPlayer.getLocationSkin(), clientPlayer, flag,
+         (float)n2, (float)n3, (float)n, 15.0F
       );
-      StencilUtil.readStencilBuffer(1);
-      this.drawPlayerHead(clientPlayer.getLocationSkin(), clientPlayer, flag, n2, n3, n);
-      StencilUtil.uninitStencilBuffer();
       if (hurtTime > 0) {
          int colorInt = this.headDamageColor.getColorInt((byte)0);
          RenderUtil.drawRoundedRect(

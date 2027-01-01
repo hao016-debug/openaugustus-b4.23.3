@@ -727,6 +727,9 @@ public class Minecraft implements IThreadListener {
 
    public void updateDisplay() {
       this.mcProfiler.startSection("display_update");
+      if (ClientManagers.moduleManager != null && ClientManagers.moduleManager.motionBlur != null) {
+         ClientManagers.moduleManager.motionBlur.onUpdateDisplay();
+      }
       Display.update();
       this.mcProfiler.endSection();
       this.checkWindowResize();

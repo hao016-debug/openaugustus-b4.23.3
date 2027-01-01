@@ -32,7 +32,7 @@ public class Blur extends Module implements RenderEntityListener {
 
    public Blur() {
        super("Blur", "Unschärfe", new Color(170, 181, 182, 255), Categorys.RENDER);
-      this.modesNew = (StringValue)new StringValue(this, "ModesNew", "Kawase", new String[]{"Kawase", "Gaussian", "Box"}).withDisplayName("Modes");
+      this.modesNew = (StringValue)new StringValue(this, "ModesNew", "Kawase", new String[]{"Kawase", "Gaussian", "Box", "Glide"}).withDisplayName("Modes");
       this.sigma = new DoubleValue(this, "Sigma", 7.0, 4.0, 30.0, 1);
       this.inScreens = new BooleanValue(this, "InScreens", true);
       this.blurEntities = new BooleanValue(this, "BlurEntities", false);

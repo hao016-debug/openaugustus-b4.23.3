@@ -90,7 +90,7 @@ public class Augustus {
       this.devMode = false;
       this.betaMode = false;
       this.name = "Augustus";
-      this.version = "b4.24.2";
+      this.version = "b4.24.3";
       this.authors = "E-sound, DasNeueUpdate, EnZaXD";
       this.clientColor = new Color(41, 146, 222).getRGB();
       this.proxy = null;
@@ -135,6 +135,8 @@ public class Augustus {
       this.rotationController = new RotationController(this.getVersion());
       this.settingManager = new SettingManager();
       this.settingManager.updateSessionToken(this.getName());
+      ClientManagers.rotationController = this.rotationController;
+      ClientManagers.settingManager = this.settingManager;
       this.moduleManager = new ModuleManager();
       this.configManager = new ConfigManager();
       this.moduleManager.initModules();
@@ -228,7 +230,7 @@ public class Augustus {
    }
 
    public String getVersion() {
-      return "b4.24.2";
+      return "b4.24.3";
    }
 
    public String getAuthors() {

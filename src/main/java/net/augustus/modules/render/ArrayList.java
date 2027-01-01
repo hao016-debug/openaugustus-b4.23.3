@@ -18,6 +18,7 @@ import net.augustus.settings.TextInputSetting;
 import net.augustus.settings.ActionSetting;
 import net.augustus.font.FontManager;
 import net.augustus.render.RenderUtil;
+import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.Augustus;
 import net.augustus.utils.render.GlStateSaver;
@@ -258,12 +259,12 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
                if (this.backgound.getValue()) {
                   this.glStateSaver.setTexture2D(false);
                   int backgroundColorInt = this.backgroundColor.getColorInt(n3);
-                  int passColor = backgroundColorInt;
+                  int passColor = ColorUtil.resolvePassColor(shaderRenderPass, backgroundColorInt);
                   if (shaderRenderPass == ShaderRenderPass.SHADOW) {
                      passColor = this.blurShadowSettings.resolveShadowColor(backgroundColorInt) | 0xFF000000;
                      RenderUtil.setGlColorWithAlpha(passColor, 1.0F);
                   } else {
-                     RenderUtil.setGlColor(backgroundColorInt);
+                     RenderUtil.setGlColor(passColor);
                   }
 
                   float radius = (float)this.roundFactor.getValue();

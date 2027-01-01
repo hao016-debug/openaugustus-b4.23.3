@@ -116,26 +116,12 @@ public class LiquidGlassTargetHudMode extends AbstractTargetHudMode {
          RenderUtil.drawRoundedRect((float)n3, (float)n4, (float)(n3 + b + 6), (float)(n4 + b + 6), 18.0F, 1, colorInt);
       }
 
-      StencilUtil.initStencilToWrite();
-      StencilUtil.beginStencilWrite();
-      RenderUtil.drawRoundedRectGl(
-         (float)b2,
-         (float)b3,
-         (float)(b2 + b),
-         (float)(b3 + b),
-         15.0F,
-         1,
-         true,
-         true,
-         true,
-         true,
-         Color.white.getRGB()
-      );
-      StencilUtil.readStencilBuffer(1);
       GlStateManager.resetColor();
       GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-      this.drawPlayerHead(networkPlayerInfo.getLocationSkin(), clientPlayer, flag, b2, b3, b);
-      StencilUtil.uninitStencilBuffer();
+      this.drawRoundedPlayerHead(
+         networkPlayerInfo.getLocationSkin(), clientPlayer, flag,
+         (float)b2, (float)b3, (float)b, 15.0F
+      );
       if (hurtTime > 0) {
          float f = 1.0F + (float)hurtTime / 20.0F * 0.1F;
          GL11.glPushMatrix();

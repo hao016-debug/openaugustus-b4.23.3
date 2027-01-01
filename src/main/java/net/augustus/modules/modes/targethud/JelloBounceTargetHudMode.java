@@ -28,8 +28,8 @@ import org.lwjgl.opengl.GL11;
 public class JelloBounceTargetHudMode extends AbstractTargetHudMode {
    private static final float CARD_LEFT = -125.0F;
    private static final float CARD_RIGHT = 125.0F;
-   private static final float CARD_TOP = -39.5F;
-   private static final float CARD_BOTTOM = 39.5F;
+   private static final float CARD_TOP = -40.0F;
+   private static final float CARD_BOTTOM = 40.0F;
    private static final float CARD_RADIUS = 12.0F;
    private static final float AVATAR_LEFT = -115.0F;
    private static final float AVATAR_TOP = -30.0F;
@@ -121,26 +121,12 @@ public class JelloBounceTargetHudMode extends AbstractTargetHudMode {
    }
 
    private void renderAvatar(AbstractClientPlayer clientPlayer, NetworkPlayerInfo networkPlayerInfo, boolean upsideDown) {
-      StencilUtil.initStencilToWrite();
-      StencilUtil.beginStencilWrite();
-      RenderUtil.drawRoundedRectGl(
-         AVATAR_LEFT,
-         AVATAR_TOP,
-         AVATAR_LEFT + AVATAR_SIZE,
-         AVATAR_TOP + AVATAR_SIZE,
-         AVATAR_RADIUS,
-         1,
-         true,
-         true,
-         true,
-         true,
-         Color.white.getRGB()
-      );
-      StencilUtil.readStencilBuffer(1);
       GlStateManager.resetColor();
       GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-      this.drawPlayerHead(networkPlayerInfo.getLocationSkin(), clientPlayer, upsideDown, (int)AVATAR_LEFT, (int)AVATAR_TOP, (int)AVATAR_SIZE);
-      StencilUtil.uninitStencilBuffer();
+      this.drawRoundedPlayerHead(
+         networkPlayerInfo.getLocationSkin(), clientPlayer, upsideDown,
+         AVATAR_LEFT, AVATAR_TOP, AVATAR_SIZE, AVATAR_RADIUS
+      );
 
       if (clientPlayer.hurtTime > 0) {
          int alpha = Math.min(110, 12 * clientPlayer.hurtTime);

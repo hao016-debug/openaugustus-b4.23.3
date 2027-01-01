@@ -28,6 +28,7 @@ import net.augustus.render.optimization.EntityCullingManager;
 import net.augustus.render.optimization.RenderOptimizationState;
 import net.augustus.render.optimization.SkyColorCache;
 import net.augustus.render.optimization.VisibleChunkReuse;
+import net.augustus.render.SkyboxRenderer;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.events.listeners.RenderEntitiesListener;
 import net.optifine.SmartAnimations;
@@ -1318,6 +1319,11 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    }
 
    public void renderSky(float f, int n) {
+      if (ClientManagers.moduleManager != null
+         && ClientManagers.moduleManager.skybox != null
+         && SkyboxRenderer.render(f, ClientManagers.moduleManager.skybox)) {
+         return;
+      }
       if (this.mc.theWorld.provider.getDimensionId() == 1) {
          this.renderSkyEnd();
       } else if (this.mc.theWorld.provider.isSurfaceWorld()) {

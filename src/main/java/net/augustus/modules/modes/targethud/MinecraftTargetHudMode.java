@@ -78,12 +78,10 @@ public class MinecraftTargetHudMode extends AbstractTargetHudMode {
          RenderUtil.drawRoundedRect(f, f2, halfWidth, halfHeight, 10.0F, 1, blurShadowSettings.resolvePassColor(shaderRenderPass, n2));
          GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
          if (shaderRenderPass == ShaderRenderPass.NONE) {
-            StencilUtil.initStencilToWrite();
-            StencilUtil.beginStencilWrite();
-            RenderUtil.drawRoundedRect2(50.0F, -50.0F, 150.0F, 50.0F, 8.0F, 1, Color.white);
-            StencilUtil.readStencilBuffer(1);
-            this.drawPlayerHead(networkPlayerInfo.getLocationSkin(), clientPlayer, isUpsideDownPlayer, (byte)50, (byte)-50, (byte)100);
-            StencilUtil.uninitStencilBuffer();
+            this.drawRoundedPlayerHead(
+               networkPlayerInfo.getLocationSkin(), clientPlayer, isUpsideDownPlayer,
+               50.0F, -50.0F, 100.0F, 8.0F
+            );
          }
 
          byte b5 = 2;

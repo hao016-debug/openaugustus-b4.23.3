@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.shader.Framebuffer;
 
 public class RoundRectShader {
    private boolean wasBlendEnabled;
@@ -25,7 +26,7 @@ public class RoundRectShader {
    public void drawRoundedRect2(float f, float f2, float f3, float f4, float f5, int n) {
       f5 = this.clampRadius(f3, f4, f5);
       this.pushGlState();
-      this.shaderProgram.bind();
+      this.bindProgram(false);
       String str = "size";
       this.shaderProgram.setUniform2f(str, f3, f4);
       String str2 = "radius";
@@ -82,7 +83,7 @@ public class RoundRectShader {
       f8 = this.clampRadius(f3, f4, f8);
       f9 = this.clampRadius(f3, f4, f9);
       this.pushGlState();
-      this.shaderProgram.bind();
+      this.bindProgram(false);
       String str = "size";
       this.shaderProgram.setUniform2f(str, f3, f4);
       float f10 = 0.0F;
@@ -107,7 +108,7 @@ public class RoundRectShader {
    ) {
       f5 = this.clampRadius(f3, f4, f5);
       this.pushGlState();
-      this.shaderProgram.bind();
+      this.bindProgram(false);
       String str = "size";
       this.shaderProgram.setUniform2f(str, f3, f4);
       float f7 = 0.0F;
@@ -137,7 +138,7 @@ public class RoundRectShader {
       f7 = this.clampRadius(f3, f4, f7);
       f8 = this.clampRadius(f3, f4, f8);
       this.pushGlState();
-      this.shaderProgram.bind();
+      this.bindProgram(false);
       String str = "size";
       this.shaderProgram.setUniform2f(str, f3, f4);
       float f9 = 0.0F;
@@ -238,6 +239,51 @@ public class RoundRectShader {
       this.shaderProgram.setUniform2f(str2, f4, f);
    }
 
+   private void bindProgram(boolean textured) {
+      this.shaderProgram.bind();
+      this.shaderProgram.setUniform1i("useTexture", textured ? 1 : 0);
+      if (!textured) {
+         this.shaderProgram.setUniform4f("textureRect", 0.0F, 0.0F, 1.0F, 1.0F);
+      }
+   }
+
+   public void drawTexturedRoundedRect(float x, float y, float width, float height, float radius, Framebuffer texture) {
+      radius = this.clampRadius(width, height, radius);
+      this.pushGlState();
+      this.bindProgram(true);
+      this.shaderProgram.setUniform2f("size", width, height);
+      this.shaderProgram.setUniform1f("radius", 0.0F);
+      this.shaderProgram.setUniform4f("cornerRadius", radius, radius, radius, radius);
+      this.shaderProgram.setUniform2f("position", x, y);
+      this.shaderProgram.setUniform1i("outline", 0);
+      this.shaderProgram.setUniform1f("lineWidth", 0.0F);
+      this.shaderProgram.setUniform4f("textureRect", 0.0F, 1.0F, 1.0F, 0.0F);
+      this.shaderProgram.bindTextureUniform("textureSampler", texture);
+      this.drawQuad(x, y, width, height);
+      this.shaderProgram.unbind();
+      this.popGlState();
+   }
+
+   public void drawTexturedRoundedRectRegion(
+      float x, float y, float width, float height, float radius, int textureId,
+      float u0, float v0, float u1, float v1
+   ) {
+      radius = this.clampRadius(width, height, radius);
+      this.pushGlState();
+      this.bindProgram(true);
+      this.shaderProgram.setUniform2f("size", width, height);
+      this.shaderProgram.setUniform1f("radius", 0.0F);
+      this.shaderProgram.setUniform4f("cornerRadius", radius, radius, radius, radius);
+      this.shaderProgram.setUniform2f("position", x, y);
+      this.shaderProgram.setUniform1i("outline", 0);
+      this.shaderProgram.setUniform1f("lineWidth", 0.0F);
+      this.shaderProgram.setUniform4f("textureRect", u0, v0, u1, v1);
+      this.shaderProgram.bindTextureUniform("textureSampler", textureId);
+      this.drawQuad(x, y, width, height);
+      this.shaderProgram.unbind();
+      this.popGlState();
+   }
+
    private float clampRadius(float width, float height, float radius) {
       float maxRadius = Math.min(Math.abs(width), Math.abs(height)) * 0.5F;
       return Math.max(0.0F, Math.min(radius, maxRadius));
@@ -257,7 +303,7 @@ public class RoundRectShader {
    public void drawRoundedOutline2(float f, float f2, float f3, float f4, float f5, float f6, int n) {
       f5 = this.clampRadius(f3, f4, f5);
       this.pushGlState();
-      this.shaderProgram.bind();
+      this.bindProgram(false);
       String str = "size";
       this.shaderProgram.setUniform2f(str, f3, f4);
       String str2 = "radius";
@@ -295,7 +341,7 @@ public class RoundRectShader {
    public void drawRoundedRect2(float f, float f2, float f3, float f4, float f5, boolean flag, boolean flag2, boolean flag3, boolean flag4, int n) {
       f5 = this.clampRadius(f3, f4, f5);
       this.pushGlState();
-      this.shaderProgram.bind();
+      this.bindProgram(false);
       String str = "size";
       this.shaderProgram.setUniform2f(str, f3, f4);
       float f6 = 0.0F;

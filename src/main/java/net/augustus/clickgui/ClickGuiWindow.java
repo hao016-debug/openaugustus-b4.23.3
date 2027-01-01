@@ -253,7 +253,8 @@ public class ClickGuiWindow extends AbstractFeature implements MC {
          float height2 = (float)this.getHeight();
          float f = this.isFullScreen() ? 0.0F : (float)this.cornerRadius;
          float f5 = 0.0F;
-         RenderUtil.drawRoundedRect(0.0F, f5, width2, height2, f, (byte)1, n);
+         int renderColor = clickGui.clickGui.resolvePassColor(shaderRenderPass, n);
+         RenderUtil.drawRoundedRect(0.0F, f5, width2, height2, f, (byte)1, renderColor);
       } else {
          float width3 = (float)this.getWidth();
          float height3 = (float)this.getHeight();

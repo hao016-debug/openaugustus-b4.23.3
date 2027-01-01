@@ -7,6 +7,7 @@ public enum BlurMode implements BlurPass {
    GAUSSIAN("Gaussian", new SeparableBlurPass(
             new ShaderProgram(RenderSystemAssetLoader.loadAssetString("legacy.vert"), RenderSystemAssetLoader.loadAssetString("impl/gaussian.frag"))
          )),
+   GLIDE("Glide", new GlideBlurPass()),
    MC_BOX("Box", new SeparableBlurPass(new ShaderProgram(RenderSystemAssetLoader.loadAssetString("legacy.vert"), RenderSystemAssetLoader.loadAssetString("impl/box.frag")))),
    KAWASE("Kawase", new KawaseBlurPass(
             new ShaderProgram(RenderSystemAssetLoader.loadAssetString("legacy.vert"), RenderSystemAssetLoader.loadAssetString("impl/kawase/upsample.frag")),

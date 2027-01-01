@@ -240,6 +240,7 @@ import net.augustus.modules.render.Projectiles;
 import net.augustus.modules.render.Protector;
 import net.augustus.modules.render.RenderOptimization;
 import net.augustus.modules.render.Scoreboard;
+import net.augustus.modules.render.Skybox;
 import net.augustus.modules.render.ServerPinger;
 import net.augustus.modules.render.Shadow;
 import net.augustus.modules.render.SkeletonESP;
@@ -393,6 +394,7 @@ public class ModuleManager {
    public final MoreSwing moreSwing;
    public final AspectRatio aspectRatio;
    public final CustomFireHeight customFireHeight;
+   public final Skybox skybox;
    public final DebugInformation debugInformation;
    public final BreakIndicator breakIndicator;
    public final SwingAnimation swingAnimation;
@@ -657,6 +659,7 @@ public class ModuleManager {
       this.moreSwing = new MoreSwing();
       this.aspectRatio = new AspectRatio();
       this.customFireHeight = new CustomFireHeight();
+      this.skybox = new Skybox();
       this.debugInformation = new DebugInformation();
       this.breakIndicator = new BreakIndicator();
       this.swingAnimation = new SwingAnimation();

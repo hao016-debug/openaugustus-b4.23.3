@@ -7,6 +7,7 @@ import net.augustus.utils.animation.EasingType;
 import net.augustus.utils.player.PlayerUtil;
 import com.mojang.authlib.GameProfile;
 import net.augustus.modules.render.TargetHud;
+import net.augustus.utils.shader.RoundRectShader;
 import net.augustus.settings.SettingGroup;
 import net.augustus.settings.DoubleValue;
 import net.minecraft.client.entity.AbstractClientPlayer;
@@ -14,6 +15,7 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.network.NetworkPlayerInfo;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.entity.player.EnumPlayerModelParts;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Vec3;
@@ -134,6 +136,26 @@ public abstract class AbstractTargetHudMode extends AbstractSubMode {
       int n4 = 8 + (flag ? 8 : 0);
       int n5 = 8 * (flag ? -1 : 1);
       Gui.drawScaledCustomSizeModalRect(n, n2, 8.0F, (float)n4, 8, n5, n3, n3, 64.0F, 64.0F);
+   }
+
+   public void drawRoundedPlayerHead(
+      ResourceLocation location, AbstractClientPlayer clientPlayer, boolean upsideDown,
+      float x, float y, float size, float radius
+   ) {
+      ITextureObject texture = mc.getTextureManager().getTexture(location);
+      if (texture == null) {
+         this.drawPlayerHead(location, clientPlayer, upsideDown, Math.round(x), Math.round(y), Math.round(size));
+         return;
+      }
+
+      float inset = 0.5F / 64.0F;
+      float u0 = 8.0F / 64.0F + inset;
+      float u1 = 16.0F / 64.0F - inset;
+      float v0 = upsideDown ? 16.0F / 64.0F - inset : 8.0F / 64.0F + inset;
+      float v1 = upsideDown ? 8.0F / 64.0F + inset : 16.0F / 64.0F - inset;
+      RoundRectShader.getInstance().drawTexturedRoundedRectRegion(
+         x, y, size, size, radius, texture.getGlTextureId(), u0, v0, u1, v1
+      );
    }
 
    public NetworkPlayerInfo getPlayerInfo(AbstractClientPlayer clientPlayer) {

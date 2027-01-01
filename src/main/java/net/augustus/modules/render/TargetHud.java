@@ -13,6 +13,7 @@ import net.augustus.modules.modes.targethud.MinecraftTargetHudMode;
 import net.augustus.modules.modes.targethud.AbstractTargetHudMode;
 import net.augustus.modules.modes.targethud.LiquidGlassTargetHudMode;
 import net.augustus.modules.modes.targethud.JelloBounceTargetHudMode;
+import net.augustus.modules.modes.targethud.GlideTargetHudMode;
 import net.augustus.render.RenderUtil;
 import net.augustus.render.JelloBounceFont;
 import net.augustus.font.FontManager;
@@ -49,7 +50,8 @@ public class TargetHud extends Module implements RenderListener, TickListener {
    public TargetHud() {
        super("TargetHud", "Angriffszieloberfläche", new Color(50, 168, 158), Categorys.RENDER);
       BiFunction[] biFunctions = new BiFunction[]{
-         MinecraftTargetHudMode.factory(), ModernTargetHudMode.factory(), LiquidGlassTargetHudMode.factory(), JelloBounceTargetHudMode.factory()
+         MinecraftTargetHudMode.factory(), ModernTargetHudMode.factory(), LiquidGlassTargetHudMode.factory(),
+         JelloBounceTargetHudMode.factory(), GlideTargetHudMode.factory()
       };
       this.modes = new ModeSetting(this, "Modes", "LiquidGlass", biFunctions);
       this.healthMode = new StringValue(this, "HealthMode", "Entity", new String[]{"Entity", "Scoreboard", "NameTags"});
@@ -69,9 +71,9 @@ public class TargetHud extends Module implements RenderListener, TickListener {
       this.toggleAnimation2 = new StringValue(this, "ToggleAnimation", "easeOutBack", AnimationUtil.getEasingNames(true));
       this.animationTime = new DoubleValue(this, "AnimationTime", 500.0, 0.0, 2000.0, 0).visibleWhen(() -> this.isAnimationTimeVisible());
       this.blurShadowSettings = new BlurShadowSettings(this).withCustomShadowColor(Color.black);
-      this.font = (StringValue)new StringValue(this, "Font", JelloBounceFont.MINECRAFT, JelloBounceFont.builtInOptions()).withVisibility(() -> this.modes.getSelectedValue().equals("JelloBounce"));
-      this.fontShadow = (BooleanValue)new BooleanValue(this, "FontShadow", true).withVisibility(() -> this.modes.getSelectedValue().equals("JelloBounce"));
-      this.openCustomFontFolder = (ActionSetting)new ActionSetting(this, "OpenCustomFontFolder", JelloBounceFont::openFolder).withVisibility(() -> this.modes.getSelectedValue().equals("JelloBounce"));
+      this.font = (StringValue)new StringValue(this, "Font", JelloBounceFont.MINECRAFT, JelloBounceFont.builtInOptions()).withVisibility(this::isStyledMode);
+      this.fontShadow = (BooleanValue)new BooleanValue(this, "FontShadow", true).withVisibility(this::isStyledMode);
+      this.openCustomFontFolder = (ActionSetting)new ActionSetting(this, "OpenCustomFontFolder", JelloBounceFont::openFolder).withVisibility(this::isStyledMode);
       this.displayedTarget = null;
       this.lastActiveTarget = null;
       this.projectedTargetPos = new Vec3(0.0, 0.0, 0.0);
@@ -155,6 +157,11 @@ public class TargetHud extends Module implements RenderListener, TickListener {
 
    private boolean isAnimationTimeVisible() {
       return !this.toggleAnimation2.getSelectedValue().equals("None");
+   }
+
+   private boolean isStyledMode() {
+      String selected = this.modes.getSelectedValue();
+      return selected.equals("JelloBounce") || selected.equals("Glide");
    }
 
    private boolean isYCoordVisible() {

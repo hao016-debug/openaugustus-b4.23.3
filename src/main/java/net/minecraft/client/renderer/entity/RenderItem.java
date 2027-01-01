@@ -284,27 +284,84 @@ public class RenderItem implements IResourceManagerReloadListener {
    }
 
    public void renderItemIntoGUI(ItemStack stack, int n, int n2) {
-      this.renderItemGui = true;
-      IBakedModel itemModel = this.itemModelMesher.getItemModel(stack);
-      GlStateManager.pushMatrix();
-      this.textureManager.bindTexture(TextureMap.locationBlocksTexture);
-      this.textureManager.getTexture(TextureMap.locationBlocksTexture).setBlurMipmap(false, false);
-      GlStateManager.enableRescaleNormal();
+      // The glint pass masks itself with GL_EQUAL depth against the first item pass.
+      // HUD renderers may leave alpha/depth/blend/matrix state in a non-GUI contract,
+      // which makes the mask cover the whole slot as a solid square. Re-establish
+      // the vanilla GUI item state for every GUI item entry point and restore it.
+      boolean oldDepthEnabled = GlStateManager.isDepthEnabled();
+      boolean oldDepthMask = GlStateManager.isDepthMaskEnabled();
+      int oldDepthFunc = GlStateManager.getDepthFunc();
+      boolean oldAlphaEnabled = GlStateManager.isAlphaEnabled();
+      int oldAlphaFunc = GlStateManager.getAlphaFunc();
+      float oldAlphaRef = GlStateManager.getAlphaRef();
+      boolean oldBlendEnabled = GlStateManager.isBlendEnabled();
+      int oldBlendSrc = GlStateManager.getBlendSrcFactor();
+      int oldBlendDst = GlStateManager.getBlendDstFactor();
+      int oldBlendSrcAlpha = GlStateManager.getBlendSrcFactorAlpha();
+      int oldBlendDstAlpha = GlStateManager.getBlendDstFactorAlpha();
+      int oldMatrixMode = GL11.glGetInteger(2976);
+      float oldColorRed = GlStateManager.colorState.red;
+      float oldColorGreen = GlStateManager.colorState.green;
+      float oldColorBlue = GlStateManager.colorState.blue;
+      float oldColorAlpha = GlStateManager.colorState.alpha;
+      GlStateManager.matrixMode(5888);
+      GlStateManager.enableDepth();
+      GlStateManager.depthMask(true);
+      GlStateManager.depthFunc(515);
       GlStateManager.enableAlpha();
       GlStateManager.alphaFunc(516, 0.1F);
       GlStateManager.enableBlend();
-      GlStateManager.blendFunc(770, 771);
-      GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-      this.setupGuiTransform(n, n2, itemModel.isGui3d());
-      itemModel.getItemCameraTransforms().applyTransform(ItemCameraTransforms.TransformType.GUI);
-      this.renderItem(stack, itemModel, false, true, false);
-      GlStateManager.disableAlpha();
-      GlStateManager.disableRescaleNormal();
-      GlStateManager.disableLighting();
-      GlStateManager.popMatrix();
-      this.textureManager.bindTexture(TextureMap.locationBlocksTexture);
-      this.textureManager.getTexture(TextureMap.locationBlocksTexture).restoreLastBlurMipmap();
-      this.renderItemGui = false;
+      GlStateManager.tryBlendFuncSeparate(770, 771, 1, 771);
+      this.renderItemGui = true;
+
+      try {
+         IBakedModel itemModel = this.itemModelMesher.getItemModel(stack);
+         GlStateManager.pushMatrix();
+         this.textureManager.bindTexture(TextureMap.locationBlocksTexture);
+         this.textureManager.getTexture(TextureMap.locationBlocksTexture).setBlurMipmap(false, false);
+         GlStateManager.enableRescaleNormal();
+         GlStateManager.enableAlpha();
+         GlStateManager.alphaFunc(516, 0.1F);
+         GlStateManager.enableBlend();
+         GlStateManager.blendFunc(770, 771);
+         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+         this.setupGuiTransform(n, n2, itemModel.isGui3d());
+         itemModel.getItemCameraTransforms().applyTransform(ItemCameraTransforms.TransformType.GUI);
+         this.renderItem(stack, itemModel, false, true, false);
+         GlStateManager.disableAlpha();
+         GlStateManager.disableRescaleNormal();
+         GlStateManager.disableLighting();
+         GlStateManager.popMatrix();
+         this.textureManager.bindTexture(TextureMap.locationBlocksTexture);
+         this.textureManager.getTexture(TextureMap.locationBlocksTexture).restoreLastBlurMipmap();
+      } finally {
+         this.renderItemGui = false;
+         GlStateManager.matrixMode(oldMatrixMode);
+         if (oldDepthEnabled) {
+            GlStateManager.enableDepth();
+         } else {
+            GlStateManager.disableDepth();
+         }
+         GlStateManager.depthFunc(oldDepthFunc);
+         GlStateManager.depthMask(oldDepthMask);
+         if (oldAlphaEnabled) {
+            GlStateManager.enableAlpha();
+         } else {
+            GlStateManager.disableAlpha();
+         }
+         GlStateManager.alphaFunc(oldAlphaFunc, oldAlphaRef);
+         if (oldBlendEnabled) {
+            GlStateManager.enableBlend();
+         } else {
+            GlStateManager.disableBlend();
+         }
+         GlStateManager.tryBlendFuncSeparate(oldBlendSrc, oldBlendDst, oldBlendSrcAlpha, oldBlendDstAlpha);
+         if (oldColorRed >= 0.0F && oldColorGreen >= 0.0F && oldColorBlue >= 0.0F && oldColorAlpha >= 0.0F) {
+            GlStateManager.color(oldColorRed, oldColorGreen, oldColorBlue, oldColorAlpha);
+         } else {
+            GlStateManager.resetColor();
+         }
+      }
    }
 
    public boolean shouldRenderItemIn3D(ItemStack stack) {

@@ -13,6 +13,9 @@ uniform vec2 color_ba;      // BA components of RGBA color
 uniform vec2 position;      // Position of rectangle (x, y)
 uniform int outline;        // 1 = outline only, 0 = filled
 uniform float lineWidth;    // Line width for outline mode
+uniform int useTexture;
+uniform sampler2D textureSampler;
+uniform vec4 textureRect;   // UV bounds: (left, top, right, bottom)
 
 /**
  * Signed Distance Function for rounded rectangle
@@ -85,8 +88,10 @@ void main() {
         alpha = outerCoverage;
     }
 
-    // Reconstruct color from two vec2 uniforms
-    vec4 color = vec4(color_rg.x, color_rg.y, color_ba.x, color_ba.y);
+    vec2 textureUv = mix(textureRect.xy, textureRect.zw, uv);
+    vec4 color = useTexture == 1
+        ? texture2D(textureSampler, textureUv)
+        : vec4(color_rg.x, color_rg.y, color_ba.x, color_ba.y);
 
     // Apply color with calculated alpha
     gl_FragColor = vec4(color.rgb, color.a * alpha);
